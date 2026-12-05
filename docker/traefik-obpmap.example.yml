@@ -1,7 +1,13 @@
-# adn-obpmap behind Traefik (file provider) - based on the working setup of ADN 2021 (Greece).
-# Add the three blocks below to the existing http: section of
-# /opt/adn-docker/state/traefik/dynamic.yml (keep what is already there), then replace
-# 2021.adn.systems with your own host name.
+# adn-obpmap behind Traefik - EXAMPLE, based on the working setup of ADN 2021 (Greece).
+#
+# THIS FILE IS ONLY AN EXAMPLE. Do not copy it over your own file and do not edit it on your server.
+# The real file is:   /opt/adn-docker/state/traefik/dynamic.yml
+# 1. Make a backup:   cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak
+# 2. Open the real dynamic.yml and add the three blocks below to it:
+#      "middlewares:" -> obpmap-slash     "routers:" -> obpmap     "services:" -> obpmap
+#    Do NOT add a second "http:" line: your file already has one. Put each block under the
+#    existing middlewares: / routers: / services: (create the key only if it is missing).
+# 3. Replace 2021.adn.systems with your own host name.
 #
 # - "priority" must be higher than the router that sends everything else to adn-monitor
 #   (Traefik gives the longest rule the highest priority, so the monitor router can win otherwise).

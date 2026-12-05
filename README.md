@@ -160,6 +160,12 @@ The recorder can send a Telegram message when an OBP **stays disconnected for mo
 
 ## 4. Installation
 
+There are two ways, depending on how your ADN server was installed:
+- **4.1 Standard server** (ADN Monitor on the host, Apache): follow 4.1 below.
+- **4.2 ADN Docker installation** (ADN-Install, containers, Traefik): go straight to [4.2](#42-adn-docker-installation-traefik). Do **not** run `install.sh`.
+
+### 4.1 Standard server (Apache)
+
 ```bash
 cd /opt
 git clone https://github.com/hb9tvw/adn-obpmap.git adn-obpmap-src
@@ -213,7 +219,7 @@ data/                       empty; the recorder writes history.json, stats.json,
    ```
 5. Edit `site/config.js` (server number, name, city, coordinates, time zone, see section 5) and `docker-compose.obpmap.yml` (`OBP_SERVER_NAME`, `OBP_ALERT_LANG`, `TZ`).
 6. Start it: `docker compose -f docker-compose.obpmap.yml up -d`, then check: `docker logs adn-obpmap-recorder --tail 5` and `ls -l /opt/obpmap-docker/data/`. The log should say `history loaded: 0 buckets`, `stats loaded: 0 buckets` and `connected to ADN Monitor websocket`.
-7. First make a backup: `cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak`. Then add the router, the service and the middleware of [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml) to `/opt/adn-docker/state/traefik/dynamic.yml`. Traefik reloads the file by itself.
+7. First make a backup: `cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak`. Then open the **real** file `/opt/adn-docker/state/traefik/dynamic.yml` (not the example) and add the three blocks shown in [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml): `obpmap-slash` under `middlewares:`, `obpmap` under `routers:` and `obpmap` under `services:`. Do not add a second `http:` line. Traefik reloads the file by itself.
 8. Open `https://<your-host>/obpmap/`.
 
 Points to check:
