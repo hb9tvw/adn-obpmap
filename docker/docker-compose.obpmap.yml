@@ -1,0 +1,46 @@
+# adn-obpmap for the ADN Docker installation (ce5rpy/ADN-Install, Traefik + adn-monitor)
+# Tested on ADN 2021 (Greece), Traefik file provider.
+#
+# Separate compose project: it does NOT touch /opt/adn-docker/docker-compose.yml, so
+# "adn-docker update" cannot overwrite it. It joins the existing network of the ADN stack.
+# Check the network name first:   docker network ls   (expected: adn_adn)
+#
+# Layout (next to this file, e.g. /opt/obpmap-docker):
+#   site/        web files of the map (copy of web/*, with your config.js)   -> public
+#   data/        history.json, stats.json, tops.json (written by the recorder) -> public (read only)
+#   recorder.py  copy of recorder/recorder.py                                  -> NOT public
+#   nginx.conf   copy of docker/nginx.conf
+name: obpmap
+
+services:
+  obpmap-web:
+    container_name: adn-obpmap-web
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./site:/srv/site:ro
+      - ./data:/srv/data:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [adn]
+
+  obpmap-recorder:
+    container_name: adn-obpmap-recorder
+    image: python:3.12-slim
+    restart: always
+    command: ["python3", "-u", "/app/recorder.py"]
+    environment:
+      OBPMAP_DIR: /obpmap
+      OBP_WS_HOST: adn-monitor      # container name of the ADN Monitor on the ADN network
+      OBP_WS_PORT: "8080"           # MONITOR_APP_PORT of the ADN stack
+      OBP_SERVER_NAME: "ADN 0000"   # <-- your name, used in titles and Telegram alerts
+      OBP_ALERT_LANG: en            # en or it
+      TZ: UTC                       # <-- your time zone, e.g. Europe/Athens (weekly summary: Monday 09:00)
+    volumes:
+      - ./recorder.py:/app/recorder.py:ro
+      - ./data:/obpmap/data
+    networks: [adn]
+
+networks:
+  adn:
+    external: true
+    name: adn_adn

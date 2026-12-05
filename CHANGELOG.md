@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 – 2026-12-05
+
+- **Docker:** new section 4.2 in the README and the folder `docker/` for ADN servers installed with ADN-Install (Traefik): separate compose project (web + recorder), nginx config and a Traefik example. Tested on ADN 2021 (Greece) by Stavros
+- Link health and the Network card know the same partner countries as the map (Nicaragua, Guatemala, Honduras, Panama, Peru, Colombia, Venezuela); Nicaragua was missing there in 1.3.1. Reported by Stavros
+
 ## 1.3.1 – 2026-12-05
 
 - Time labels on the charts and in the lists are always 24-hour, whatever the page language (with a 12-hour locale such as Greek the axis labels overlapped)

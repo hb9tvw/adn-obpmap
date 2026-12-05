@@ -1,0 +1,34 @@
+# adn-obpmap behind Traefik (file provider) - based on the working setup of ADN 2021 (Greece).
+# Add the three blocks below to the existing http: section of
+# /opt/adn-docker/state/traefik/dynamic.yml (keep what is already there), then replace
+# 2021.adn.systems with your own host name.
+#
+# - "priority" must be higher than the router that sends everything else to adn-monitor
+#   (Traefik gives the longest rule the highest priority, so the monitor router can win otherwise).
+# - entryPoints / tls / certResolver: copy them from your own adn-monitor router.
+# - the middleware turns /obpmap into /obpmap/ (the page uses relative paths).
+http:
+  middlewares:
+    obpmap-slash:
+      redirectRegex:
+        regex: "^(https?://[^/]+)/obpmap$"
+        replacement: "${1}/obpmap/"
+        permanent: true
+
+  routers:
+    obpmap:
+      rule: "Host(`2021.adn.systems`) && PathPrefix(`/obpmap`)"
+      priority: 100
+      entryPoints:
+        - websecure
+      middlewares:
+        - obpmap-slash
+      service: obpmap
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    obpmap:
+      loadBalancer:
+        servers:
+          - url: "http://adn-obpmap-web:80"

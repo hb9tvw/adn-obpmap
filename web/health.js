@@ -30,8 +30,8 @@
 
   const MCC = {'202':'gr','204':'nl','206':'be','208':'fr','214':'es','222':'it','228':'ch','232':'at','234':'gb','262':'de','268':'pt',
     '284':'bg','286':'tr','302':'ca','310':'us','311':'us','312':'us','313':'us','314':'us','315':'us','316':'us','334':'mx','370':'do',
-    '505':'au','520':'th','604':'ma','706':'sv','712':'cr','722':'ar','724':'br','730':'cl','748':'uy'};
-  const NAMES = {ch:'Switzerland',it:'Italy',gr:'Greece',tr:'Turkey',ma:'Morocco',es:'Spain',sv:'El Salvador',cl:'Chile',br:'Brazil',
+    '505':'au','520':'th','604':'ma','704':'gt','706':'sv','708':'hn','710':'ni','714':'pa','716':'pe','732':'co','734':'ve','712':'cr','722':'ar','724':'br','730':'cl','748':'uy'};
+  const NAMES = {ch:'Switzerland',it:'Italy',gr:'Greece',tr:'Turkey',ma:'Morocco',es:'Spain',sv:'El Salvador',ni:'Nicaragua',gt:'Guatemala',hn:'Honduras',pa:'Panama',pe:'Peru',co:'Colombia',ve:'Venezuela',cl:'Chile',br:'Brazil',
     do:'Dominican Rep.',cr:'Costa Rica',au:'Australia',ar:'Argentina',uy:'Uruguay',us:'USA',pt:'Portugal',be:'Belgium',th:'Thailand',
     fr:'France',de:'Germany',at:'Austria',gb:'United Kingdom',nl:'Netherlands',bg:'Bulgaria',mx:'Mexico',ca:'Canada'};
   const ccOf = nid => { const s = String(nid || ''); return MCC[s.slice(0, 3)] || (s.length === 4 && MCC[s.slice(0, 3)]) || 'un'; };

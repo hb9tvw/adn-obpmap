@@ -187,6 +187,35 @@ sudo apache2ctl configtest && sudo systemctl reload apache2
 
 **3. Open** `https://<your-dashboard>/obpmap/`.
 
+### 4.2 ADN Docker installation (Traefik)
+
+For servers installed with [ADN-Install](https://github.com/ce5rpy/ADN-Install) (containers `adn-traefik`, `adn-monitor`, …). Running on ADN 2021 (Greece). The map runs as a **separate compose project**, so `adn-docker update` never touches it. Nothing is installed on the host and `install.sh` is not used.
+
+Folder `/opt/obpmap-docker` (any place is fine):
+```
+docker-compose.obpmap.yml   from docker/
+nginx.conf                  from docker/
+recorder.py                 from recorder/   (not public)
+site/                       copy of web/, with your own config.js (copy config.example.js)
+data/                       empty; the recorder writes history.json, stats.json, tops.json here
+```
+
+0. Get the files: `git clone https://github.com/hb9tvw/adn-obpmap.git /opt/adn-obpmap-src`, then `mkdir -p /opt/obpmap-docker/site && cp -r /opt/adn-obpmap-src/web/* /opt/obpmap-docker/site/` and copy the three files from `docker/` and `recorder/recorder.py` next to it.
+1. Check the network name of the ADN stack: `docker network ls` (expected `adn_adn`) and the Monitor container name (`adn-monitor`).
+2. Edit `docker-compose.obpmap.yml`: `OBP_SERVER_NAME`, `OBP_ALERT_LANG`, `TZ`.
+3. Make the data folder writable for the recorder: `mkdir -p data`.
+4. Start it: `docker compose -f docker-compose.obpmap.yml up -d`
+5. Add the router, the service and the middleware of [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml) to `/opt/adn-docker/state/traefik/dynamic.yml`. Traefik reloads the file by itself.
+6. Open `https://<your-host>/obpmap/`.
+
+Points to check:
+- The router needs a **higher `priority`** than the router that sends everything to `adn-monitor`.
+- The page uses the Monitor's `/ws` on the same host, which Traefik already serves.
+- The recorder reaches the Monitor inside the Docker network (`OBP_WS_HOST: adn-monitor`, `OBP_WS_PORT: "8080"`), not through Traefik.
+- Update: copy the new `web/*` into `site/` (keep your `config.js`) and `recorder/recorder.py` over `recorder.py`, then `docker compose -f docker-compose.obpmap.yml restart obpmap-recorder`.
+- Logs: `docker logs adn-obpmap-recorder` (should say: connected to ADN Monitor websocket).
+- After `adn-docker update` check that `https://<your-host>/obpmap/` still answers. The update may regenerate the Traefik files; keep a copy of your `dynamic.yml`. The map itself is a separate compose project and starts again by itself after a reboot.
+
 ---
 
 ## 5. Configuration (`config.js`)
