@@ -298,7 +298,9 @@ const MCC={'202':['gr',37.98,23.73,'Greece'],'204':['nl',52.37,4.90,'Netherlands
   '311':['us',38.90,-77.04,'USA'],'312':['us',38.90,-77.04,'USA'],'313':['us',38.90,-77.04,'USA'],
   '314':['us',38.90,-77.04,'USA'],'315':['us',38.90,-77.04,'USA'],'316':['us',38.90,-77.04,'USA'],
   '334':['mx',19.43,-99.13,'Mexico'],'370':['do',18.49,-69.93,'Dominican Rep.'],'505':['au',-33.87,151.21,'Australia'],
-  '520':['th',13.76,100.50,'Thailand'],'604':['ma',34.02,-6.84,'Morocco'],'706':['sv',13.69,-89.22,'El Salvador'],
+  '520':['th',13.76,100.50,'Thailand'],'604':['ma',34.02,-6.84,'Morocco'],'704':['gt',14.63,-90.51,'Guatemala'],'706':['sv',13.69,-89.22,'El Salvador'],'708':['hn',14.07,-87.19,'Honduras'],
+  '710':['ni',12.13,-86.25,'Nicaragua'],'714':['pa',8.98,-79.52,'Panama'],'716':['pe',-12.05,-77.04,'Peru'],
+  '732':['co',4.71,-74.07,'Colombia'],'734':['ve',10.48,-66.90,'Venezuela'],
   '712':['cr',9.93,-84.08,'Costa Rica'],'722':['ar',-34.60,-58.38,'Argentina'],'724':['br',-15.79,-47.88,'Brazil'],
   '730':['cl',-33.45,-70.67,'Chile'],'748':['uy',-34.90,-56.16,'Uruguay']};
 Object.assign(LOC,CFG.locations||{});
@@ -487,7 +489,7 @@ setInterval(()=>{ if(last) render(last); },700);
 
 /* ---------- activity & flows (history written by obp-recorder) ---------- */
 let HI=null, RANGE=3600, METRIC='n';
-const tz={timeZone:CFG.timeZone,hour:'2-digit',minute:'2-digit'};
+const tz={timeZone:CFG.timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
 const fmtT=ts=>new Date(ts*1000).toLocaleTimeString(CFG.locale,tz);
 const fmtD=ts=>new Date(ts*1000).toLocaleString(CFG.locale,{timeZone:CFG.timeZone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const fmtV=v=>METRIC==='n'?String(Math.round(v)):(v>=3600?(v/3600).toFixed(1)+' h':v>=60?Math.round(v/60)+' min':Math.round(v)+' s');

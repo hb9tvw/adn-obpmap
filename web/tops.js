@@ -41,7 +41,7 @@
     const x = r[M], tot = r.tot || [0, 0, 0, 0];
     document.getElementById('tsum').innerHTML = '<span>Calls <b>' + tot[0] + '</b></span><span>Talk time <b>' + fT(tot[1]) +
       '</b></span><span>Talkgroups <b>' + tot[2] + '</b></span><span>Operators <b>' + tot[3] + '</b></span>' +
-      '<span>updated ' + new Date(D.updated * 1000).toLocaleTimeString(CFG.locale, {timeZone: CFG.timeZone, hour: '2-digit', minute: '2-digit'}) + '</span>';
+      '<span>updated ' + new Date(D.updated * 1000).toLocaleTimeString(CFG.locale, {timeZone: CFG.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) + '</span>';
     const val = a => M === 'n' ? a[1] : a[2];
     const maxT = Math.max(1, ...x.tg.map(val)), maxC = Math.max(1, ...x.cs.map(val));
     let h = '<table><tr><th></th><th>TG</th><th>Name</th><th class="r">Calls</th><th class="r">Time</th><th class="barc"></th></tr>';

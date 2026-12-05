@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 – 2026-12-05
+
+- Time labels on the charts and in the lists are always 24-hour, whatever the page language (with a 12-hour locale such as Greek the axis labels overlapped)
+- More partner countries are placed on the map from the first 3 digits of the NETWORK_ID: Nicaragua (710, was shown with the UN flag), Guatemala, Honduras, Panama, Peru, Colombia, Venezuela
+- Reported by Stavros (ADN 2021), who runs the map in Docker
+
 ## 1.3.0 – 2026-11-26
 
 - **BCSQ %** per OBP and for the whole network: share of forwards quenched by BCSQ (a link near 100 % is redundant)

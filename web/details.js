@@ -48,7 +48,7 @@
 
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fT = s => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : s >= 60 ? Math.round(s / 60) + ' min' : Math.round(s) + ' s';
-  const hm = ts => new Date(ts * 1000).toLocaleTimeString(CFG.locale, {timeZone: CFG.timeZone, hour: '2-digit', minute: '2-digit'});
+  const hm = ts => new Date(ts * 1000).toLocaleTimeString(CFG.locale, {timeZone: CFG.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   const dur = s => { s = Math.max(0, Math.round(s)); return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' h'; };
   const flag = id => (window.opFlag ? window.opFlag(id) : '');
   let cur = null, D = null, timer = null;
