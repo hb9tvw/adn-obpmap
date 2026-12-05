@@ -219,7 +219,7 @@ data/                       empty; the recorder writes history.json, stats.json,
    ```
 5. Edit `site/config.js` (server number, name, city, coordinates, time zone, see section 5) and `docker-compose.obpmap.yml` (`OBP_SERVER_NAME`, `OBP_ALERT_LANG`, `TZ`).
 6. Start it: `docker compose -f docker-compose.obpmap.yml up -d`, then check: `docker logs adn-obpmap-recorder --tail 5` and `ls -l /opt/obpmap-docker/data/`. The log should say `history loaded: 0 buckets`, `stats loaded: 0 buckets` and `connected to ADN Monitor websocket`.
-7. First make a backup: `cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak`. Then open the **real** file `/opt/adn-docker/state/traefik/dynamic.yml` (not the example) and add the three blocks shown in [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml): `obpmap-slash` under `middlewares:`, `obpmap` under `routers:` and `obpmap` under `services:`. Do not add a second `http:` line. Traefik reloads the file by itself.
+7. First make a backup: `cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak`. Then open the **real** file `/opt/adn-docker/state/traefik/dynamic.yml` (not the example) and add the three blocks marked "ADDED for obpmap" in the complete example [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml): `obpmap-slash` under `middlewares:`, `obpmap` under `routers:` and `obpmap` under `services:`. Do not add a second `http:` line. Traefik reloads the file by itself.
 8. Open `https://<your-host>/obpmap/`.
 
 Points to check:

@@ -1,20 +1,30 @@
-# adn-obpmap behind Traefik - EXAMPLE, based on the working setup of ADN 2021 (Greece).
+# EXAMPLE of a COMPLETE dynamic.yml of an ADN Docker server with adn-obpmap added.
+# Taken from the working setup of ADN 2021 (Greece), host name 2021.adn.systems.
 #
-# THIS FILE IS ONLY AN EXAMPLE. Do not copy it over your own file and do not edit it on your server.
+# THIS FILE IS ONLY AN EXAMPLE. Do not copy it over your own file: yours may differ.
 # The real file is:   /opt/adn-docker/state/traefik/dynamic.yml
-# 1. Make a backup:   cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak
-# 2. Open the real dynamic.yml and add the three blocks below to it:
-#      "middlewares:" -> obpmap-slash     "routers:" -> obpmap     "services:" -> obpmap
-#    Do NOT add a second "http:" line: your file already has one. Put each block under the
-#    existing middlewares: / routers: / services: (create the key only if it is missing).
-# 3. Replace 2021.adn.systems with your own host name.
+#   1. Make a backup:  cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak
+#   2. Open the real file and add ONLY the three blocks marked "ADDED for obpmap" below,
+#      each at the same place and with the same indentation.
+#   3. Replace 2021.adn.systems with your own host name.
 #
 # - "priority" must be higher than the router that sends everything else to adn-monitor
 #   (Traefik gives the longest rule the highest priority, so the monitor router can win otherwise).
-# - entryPoints / tls / certResolver: copy them from your own adn-monitor router.
+# - entryPoints / tls / certResolver: use the same as your own adn-monitor router.
 # - the middleware turns /obpmap into /obpmap/ (the page uses relative paths).
 http:
+  serversTransports:
+    adn-monitor-transport:
+      forwardingTimeouts:
+        responseHeaderTimeout: 0s
+        idleConnTimeout: 86400s
+
   middlewares:
+    redirect-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+    # ---- ADDED for obpmap (1 of 3): middleware ----
     obpmap-slash:
       redirectRegex:
         regex: "^(https?://[^/]+)/obpmap$"
@@ -22,6 +32,23 @@ http:
         permanent: true
 
   routers:
+    adn-monitor-http:
+      rule: "Host(`2021.adn.systems`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-https
+      # Traefik v3 drops a router without a service ("the service is missing on the
+      # router"): http:// answered 404 instead of redirecting to https://.
+      service: adn-monitor
+    adn-monitor:
+      rule: "Host(`2021.adn.systems`)"
+      entryPoints:
+        - websecure
+      service: adn-monitor
+      tls:
+        certResolver: letsencrypt
+    # ---- ADDED for obpmap (2 of 3): router ----
     obpmap:
       rule: "Host(`2021.adn.systems`) && PathPrefix(`/obpmap`)"
       priority: 100
@@ -34,6 +61,12 @@ http:
         certResolver: letsencrypt
 
   services:
+    adn-monitor:
+      loadBalancer:
+        serversTransport: adn-monitor-transport
+        servers:
+          - url: "http://adn-monitor:8080"
+    # ---- ADDED for obpmap (3 of 3): service ----
     obpmap:
       loadBalancer:
         servers:
