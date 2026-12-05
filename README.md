@@ -200,13 +200,21 @@ site/                       copy of web/, with your own config.js (copy config.e
 data/                       empty; the recorder writes history.json, stats.json, tops.json here
 ```
 
-0. Get the files: `git clone https://github.com/hb9tvw/adn-obpmap.git /opt/adn-obpmap-src`, then `mkdir -p /opt/obpmap-docker/site && cp -r /opt/adn-obpmap-src/web/* /opt/obpmap-docker/site/` and copy the three files from `docker/` and `recorder/recorder.py` next to it.
-1. Check the network name of the ADN stack: `docker network ls` (expected `adn_adn`) and the Monitor container name (`adn-monitor`).
-2. Edit `docker-compose.obpmap.yml`: `OBP_SERVER_NAME`, `OBP_ALERT_LANG`, `TZ`.
-3. Make the data folder writable for the recorder: `mkdir -p data`.
-4. Start it: `docker compose -f docker-compose.obpmap.yml up -d`
-5. Add the router, the service and the middleware of [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml) to `/opt/adn-docker/state/traefik/dynamic.yml`. Traefik reloads the file by itself.
-6. Open `https://<your-host>/obpmap/`.
+1. Check the network name of the ADN stack: `docker network ls | grep adn` (expected `adn_adn`) and the Monitor container name (`docker ps`, expected `adn-monitor`). If they differ, change them in the compose file (step 5).
+2. Get the project: `cd /opt && git clone https://github.com/hb9tvw/adn-obpmap.git adn-obpmap-src`
+3. Create the folders: `mkdir -p /opt/obpmap-docker/site /opt/obpmap-docker/data` and `cd /opt/obpmap-docker`
+4. Copy the files (the Traefik example is **not** copied, it goes into `dynamic.yml` in step 7):
+   ```bash
+   cp -r /opt/adn-obpmap-src/web/* site/
+   cp site/config.example.js site/config.js
+   cp /opt/adn-obpmap-src/recorder/recorder.py ./recorder.py
+   cp /opt/adn-obpmap-src/docker/docker-compose.obpmap.yml /opt/adn-obpmap-src/docker/nginx.conf .
+   ls -l recorder.py docker-compose.obpmap.yml nginx.conf
+   ```
+5. Edit `site/config.js` (server number, name, city, coordinates, time zone, see section 5) and `docker-compose.obpmap.yml` (`OBP_SERVER_NAME`, `OBP_ALERT_LANG`, `TZ`).
+6. Start it: `docker compose -f docker-compose.obpmap.yml up -d`, then check: `docker logs adn-obpmap-recorder --tail 5` and `ls -l /opt/obpmap-docker/data/`. The log should say `history loaded: 0 buckets`, `stats loaded: 0 buckets` and `connected to ADN Monitor websocket`.
+7. First make a backup: `cp /opt/adn-docker/state/traefik/dynamic.yml /opt/adn-docker/state/traefik/dynamic.yml.bak`. Then add the router, the service and the middleware of [`docker/traefik-obpmap.example.yml`](docker/traefik-obpmap.example.yml) to `/opt/adn-docker/state/traefik/dynamic.yml`. Traefik reloads the file by itself.
+8. Open `https://<your-host>/obpmap/`.
 
 Points to check:
 - The router needs a **higher `priority`** than the router that sends everything to `adn-monitor`.
