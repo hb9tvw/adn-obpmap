@@ -195,7 +195,7 @@ sudo apache2ctl configtest && sudo systemctl reload apache2
 
 ### 4.2 Installazione ADN con Docker (Traefik)
 
-Per i server installati con [ADN-Install](https://github.com/ce5rpy/ADN-Install) (container `adn-traefik`, `adn-monitor`, …). Funziona su ADN 2021 (Grecia). La mappa gira come **progetto compose separato**, quindi `adn-docker update` non la tocca mai. Sull'host non si installa nulla e `install.sh` non si usa.
+Per i server installati con [ADN-Install](https://github.com/ce5rpy/ADN-Install) (container `adn-traefik`, `adn-monitor`, …). Funziona su ADN 2021 (Grecia). Questa guida è scritta per **quella** installazione Docker (ADN-Install di Rodrigo, con Traefik). Altre installazioni Docker di ADN possono usare nomi diversi di container, rete o proxy: l'idea è la stessa (la mappa entra nella rete dei container ADN, il registratore parla con il container del Monitor e il tuo proxy manda `/obpmap` al container della mappa), ma i nomi vanno adattati. Se usi una di queste installazioni e riesci a farla funzionare, facci sapere come. La mappa gira come **progetto compose separato**, quindi `adn-docker update` non la tocca mai. Sull'host non si installa nulla e `install.sh` non si usa.
 
 Cartella `/opt/obpmap-docker` (va bene qualsiasi posto):
 ```

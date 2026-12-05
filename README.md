@@ -195,7 +195,7 @@ sudo apache2ctl configtest && sudo systemctl reload apache2
 
 ### 4.2 ADN Docker installation (Traefik)
 
-For servers installed with [ADN-Install](https://github.com/ce5rpy/ADN-Install) (containers `adn-traefik`, `adn-monitor`, …). Running on ADN 2021 (Greece). The map runs as a **separate compose project**, so `adn-docker update` never touches it. Nothing is installed on the host and `install.sh` is not used.
+For servers installed with [ADN-Install](https://github.com/ce5rpy/ADN-Install) (containers `adn-traefik`, `adn-monitor`, …). Running on ADN 2021 (Greece). This guide is written for **that** Docker installation (ADN-Install by Rodrigo, with Traefik). Other Docker setups of ADN may use other container, network or proxy names: the idea is the same (the map joins the network of the ADN containers, the recorder talks to the Monitor container, and your proxy sends `/obpmap` to the map container), but you must adapt the names. If you run such a setup and get it working, please tell us how. The map runs as a **separate compose project**, so `adn-docker update` never touches it. Nothing is installed on the host and `install.sh` is not used.
 
 Folder `/opt/obpmap-docker` (any place is fine):
 ```
