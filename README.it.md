@@ -10,7 +10,7 @@ Funziona **accanto** ad ADN Monitor e **non lo modifica**. La pagina legge gli s
 
 Scritto da zero da **Gabriele Biscetti, HB9TVW** per ADN 2280 (Svizzera). L'esempio funzionante è su <https://2280.adn.systems/obpmap/>.
 
-💡 L'idea di una mappa OpenBridge viene dalla mappa di **Antonios SV0XAL** (ADN 2022, Grecia), e anche i forward soppressi dal BCSQ sono stati un suo suggerimento: grazie, Antonios! (vedi [Ringraziamenti](#10-ringraziamenti-e-licenza))
+💡 L'idea di una mappa OpenBridge viene dalla mappa di **Antonios SV0XAL** (ADN 2022, Grecia, [2022.adn.systems/openbridge](https://2022.adn.systems/openbridge)), e anche i forward soppressi dal BCSQ sono stati un suo suggerimento: grazie, Antonios! (vedi [Ringraziamenti](#10-ringraziamenti-e-licenza))
 
 ---
 
@@ -407,7 +407,7 @@ install.sh                installatore / aggiornamento
 ## 10. Ringraziamenti e licenza
 
 - Scritto da **Gabriele Biscetti, HB9TVW**, presidente del Funk-Amateur-Club Basel **HB9CSR**, per la rete ADN Systems.
-- L'idea di una mappa OpenBridge nasce dalla mappa di Antonios **SV0XAL**, ADN 2022 Grecia. Questo codice è stato scritto in modo indipendente e da zero. Antonios ha anche fatto notare che gli inoltri fermati dal BCSQ vanno separati dal TX vero: grazie!
+- L'idea di una mappa OpenBridge nasce dalla mappa di Antonios **SV0XAL**, ADN 2022 Grecia ([2022.adn.systems/openbridge](https://2022.adn.systems/openbridge)). Questo codice è stato scritto in modo indipendente e da zero. Antonios ha anche fatto notare che gli inoltri fermati dal BCSQ vanno separati dal TX vero: grazie!
 - **ADN Monitor**, la dashboard accanto a cui gira questa mappa, è interamente opera di **Adán**: grazie di cuore.
 - Grazie a **Rodrigo Pérez** per il collegamento `?tg=` in ADN Live, usato dai pulsanti 🎧, e a tutto il team di **ADN Systems**.
 - Dati della mappa © **Natural Earth** (world-atlas), libreria **Leaflet**, bandiere **flagcdn.com**.

@@ -10,7 +10,7 @@ It runs **beside** ADN Monitor and **does not change it**. The page reads the sa
 
 It was written from scratch by **Gabriele Biscetti, HB9TVW** for ADN 2280 (Switzerland). The live example is at <https://2280.adn.systems/obpmap/>.
 
-💡 The idea of an OpenBridge map comes from the map of **Antonios SV0XAL** (ADN 2022, Greece), and the BCSQ-quenched forwards were his suggestion too: thank you, Antonios! (see [Credits](#10-credits-and-license))
+💡 The idea of an OpenBridge map comes from the map of **Antonios SV0XAL** (ADN 2022, Greece, [2022.adn.systems/openbridge](https://2022.adn.systems/openbridge)), and the BCSQ-quenched forwards were his suggestion too: thank you, Antonios! (see [Credits](#10-credits-and-license))
 
 ---
 
@@ -407,7 +407,7 @@ install.sh                installer / updater
 ## 10. Credits and license
 
 - Written by **Gabriele Biscetti, HB9TVW**, president of the Funk-Amateur-Club Basel **HB9CSR**, for the ADN Systems network.
-- The idea of an OpenBridge map comes from the map of Antonios **SV0XAL**, ADN 2022 Greece. This code was written independently and from scratch. Antonios also pointed out that forwards quenched by BCSQ must be kept apart from real TX: thank you!
+- The idea of an OpenBridge map comes from the map of Antonios **SV0XAL**, ADN 2022 Greece ([2022.adn.systems/openbridge](https://2022.adn.systems/openbridge)). This code was written independently and from scratch. Antonios also pointed out that forwards quenched by BCSQ must be kept apart from real TX: thank you!
 - **ADN Monitor**, the dashboard this map runs beside, is entirely the work of **Adán**: many thanks.
 - Thanks to **Rodrigo Pérez** for the `?tg=` link in ADN Live, used by the 🎧 buttons, and to the whole **ADN Systems** team.
 - Map data © **Natural Earth** (world-atlas), map library **Leaflet**, flags **flagcdn.com**.
