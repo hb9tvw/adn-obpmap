@@ -10,6 +10,8 @@ Funziona **accanto** ad ADN Monitor e **non lo modifica**. La pagina legge gli s
 
 Scritto da zero da **Gabriele Biscetti, HB9TVW** per ADN 2280 (Svizzera). L'esempio funzionante è su <https://2280.adn.systems/obpmap/>.
 
+💡 L'idea di una mappa OpenBridge viene dalla mappa di **Antonios SV0XAL** (ADN 2022, Grecia), e anche i forward soppressi dal BCSQ sono stati un suo suggerimento: grazie, Antonios! (vedi [Ringraziamenti](#10-ringraziamenti-e-licenza))
+
 ---
 
 ## Indice

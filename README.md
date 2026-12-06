@@ -10,6 +10,8 @@ It runs **beside** ADN Monitor and **does not change it**. The page reads the sa
 
 It was written from scratch by **Gabriele Biscetti, HB9TVW** for ADN 2280 (Switzerland). The live example is at <https://2280.adn.systems/obpmap/>.
 
+💡 The idea of an OpenBridge map comes from the map of **Antonios SV0XAL** (ADN 2022, Greece), and the BCSQ-quenched forwards were his suggestion too: thank you, Antonios! (see [Credits](#10-credits-and-license))
+
 ---
 
 ## Contents
