@@ -258,6 +258,7 @@ function drawQuality(){
       let path='', lost='';
       for(const [t,ms,l] of v){ if(t<t0) continue; if(ms!=null) path+=(path?' L':'M')+X(t)+','+Y(ms); if(l>0) lost+='<rect x="'+X(t)+'" y="'+(34-Math.min(34,l/100*34))+'" width="4" height="'+Math.min(34,l/100*34)+'" fill="#f87171" opacity=".8"/>'; }
       const last=v[v.length-1], loss=Math.round(v.reduce((a,x)=>a+x[2],0)/v.length);
+      if(!ok.length) return '<div class="qrow"><div>'+obpLabel(n).html+'</div><div class="mut" style="font-size:12.5px">'+esc(T('Does not answer ping (blocked by the partner\'s firewall): quality cannot be measured, the link itself can work fine.'))+'</div><div></div></div>';
       return '<div class="qrow"><div>'+obpLabel(n).html+'</div><svg viewBox="0 0 1004 34" preserveAspectRatio="none">'+lost+'<path d="'+path+'" fill="none" stroke="#2dd4bf" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>'+
         '<div><b>'+(last[1]==null?'–':last[1]+' ms')+'</b> <span class="mut">· '+esc(T('usual'))+' '+(med==null?'–':med+' ms')+'</span><br><span class="'+(loss>=5?'down':'mut')+'">'+loss+' % '+esc(T('lost'))+'</span></div></div>';
     }).join('');

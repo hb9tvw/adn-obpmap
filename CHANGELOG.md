@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2 – 2026-12-10
+
+- Link quality: no alert for partners that never answer ping (firewall); the page says so instead of drawing an empty line
+
 ## 1.6.1 – 2026-12-10
 
 - Link quality: the ADN Monitor does not send the partner addresses, so the new root helper `obpmap-partners` (cron, every 15 min) reads only name, NETWORK_ID and TARGET_IP of each OpenBridge from `adn-server.yaml` into `/etc/obpmap/partners.json` (root:obprec 640)

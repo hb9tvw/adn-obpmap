@@ -432,15 +432,20 @@ class Quality:
         v = self.d.get(name, [])
         if len(v) < 12 or not QTXT or not os.path.exists(TG_CONF):
             return
-        good = sorted(x[1] for x in v[:-3] if x[1] is not None)
-        base = good[len(good) // 2] if good else None
+        earlier = v[:-3]
+        # a partner that never (or rarely) answers ping has a firewall that blocks it: nothing to compare with
+        answered = [x for x in earlier if x[2] < 100 and x[1] is not None]
+        if len(answered) < max(9, len(earlier) // 2):
+            return
+        good = sorted(x[1] for x in answered)
+        base = good[len(good) // 2]
         last = v[-3:]
         bad = all(x[2] >= 20 or (base and x[1] and x[1] > max(3 * base, base + 80)) for x in last)
         ok = all(x[2] < 5 and (not base or (x[1] and x[1] < 2 * base)) for x in last)
         nm = name.replace('OBP-', '')
         if bad and not self.alert.get(name):
             self.alert[name] = True
-            telegram('\U0001F422 <b>%s</b> · ' % SERVER_NAME + QTXT[0] % (nm, last[-1][1] or 0, last[-1][2], base or 0))
+            telegram('\U0001F422 <b>%s</b> · ' % SERVER_NAME + QTXT[0] % (nm, last[-1][1] if last[-1][1] is not None else '–', last[-1][2], base))
         elif ok and self.alert.get(name):
             self.alert[name] = False
             telegram('✅ <b>%s</b> · ' % SERVER_NAME + QTXT[1] % nm)
