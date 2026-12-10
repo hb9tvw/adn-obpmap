@@ -131,9 +131,11 @@ Una seconda pagina su **cosa è successo davvero** sul tuo server. È tutto misu
 
 - **Valore di ogni collegamento** (7 giorni): per ogni OBP, le chiamate arrivate **solo** attraverso di lui, quelle già arrivate per un'altra strada (doppioni), gli inoltri accettati e quelli rifiutati con BCSQ. Ogni collegamento riceve un giudizio: **indispensabile** (porta almeno il 10 % del traffico utile), **ridondante** (meno del 20 % del suo traffico è utile) o **utile**.
 - **Ritmo della rete**: una mappa di calore delle chiamate per ogni ora della settimana, per tutti i talkgroup o per uno solo. Mostra quando ci sono i net e quali ore sono tranquille, utile per organizzare un net o una manutenzione. I dati si sommano settimana dopo settimana.
+- **Calendario dei net**: i net che si ripetono ogni settimana vengono trovati automaticamente (un talkgroup chiaramente più attivo del solito alla stessa ora in almeno 3 delle ultime 5 settimane), mostrati nel tuo fuso orario e scaricabili per qualsiasi app di calendario (`data/nets.ics`, pulsante *📅 Aggiungi al calendario*). Servono circa 3 settimane di dati.
 - **Viaggio di un talkgroup** (7 giorni): da dove sono arrivate le sue chiamate (OBP o utenti locali), dove sono state inoltrate e gli operatori più attivi.
 - **Linea del tempo dei collegamenti** (7 giorni): tutti i collegamenti OBP sulla stessa linea. Le interruzioni **contemporanee su più collegamenti** vengono elencate, perché di solito indicano un problema del tuo server o della tua rete e non dei partner.
-- **Server ADN che usano adn-obpmap** *(su adesione)*: un quadro condiviso dei server i cui sysop hanno scelto di partecipare (vedi 6.9). Ogni server pubblica il proprio piccolo `insights.json`; nessuno interroga le dashboard degli altri.
+- **Rapporto mensile**: chiamate, tempo di parlato, operatori, talkgroup e operatori più attivi di ogni mese (13 mesi conservati), stampabile come PDF.
+- **Server ADN che usano adn-obpmap** *(su adesione)*: chi è attivo nell'ultima ora, i talkgroup più attivi della rete condivisa e il suo traffico abituale a quest'ora, poi un quadro condiviso dei server i cui sysop hanno scelto di partecipare (vedi 6.9). Ogni server pubblica il proprio piccolo `insights.json`; nessuno interroga le dashboard degli altri.
 
 ---
 
@@ -283,6 +285,8 @@ Le impostazioni sono in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WS_PORT`: porta di ADN Monitor;
 - `OBP_ALERT_LANG`: `en` o `it`;
 - `OBP_WEEKLY`: `0` disattiva il riepilogo settimanale su Telegram;
+- `OBP_NET_TGS`: talkgroup di cui annunciare su Telegram l'inizio del net (es. `22261,91`);
+- `OBP_SMART_ALERTS`: `0` disattiva gli avvisi di silenzio, BCSQ e net;
 - `OBPMAP_DIR`: cartella di installazione.
 
 Dopo una modifica: `systemctl daemon-reload && systemctl restart obp-recorder`.
@@ -317,6 +321,15 @@ Il cron `/etc/cron.d/obpmap-netfetch` copia i file ogni minuto.
 Se il file non c'è, non viene inviato nessun avviso.
 
 **Riepilogo settimanale.** Con lo stesso file, ogni **lunedì dalle 09:00** (ora del server) il registratore manda un riepilogo degli ultimi 7 giorni: chiamate, tempo di parlato, i 5 talkgroup e operatori più attivi, la disponibilità di ogni collegamento OBP e la quota BCSQ. Per disattivarlo aggiungi `Environment=OBP_WEEKLY=0` al servizio.
+
+**Rapporto mensile.** Il **1° di ogni mese dalle 09:00** il registratore manda il riepilogo del mese appena finito.
+
+**Avvisi intelligenti.** Oltre agli scollegamenti, il registratore segnala anche:
+- un **silenzio insolito**: nessuna chiamata nell'ultima ora mentre a quell'ora di solito c'è traffico (dopo 3 settimane di dati), e quando il traffico riprende;
+- un collegamento la cui **quota BCSQ cambia all'improvviso** (40 punti o più nelle ultime 6 ore rispetto alla settimana prima): di solito un cambio di instradamento da qualche parte nella rete;
+- l'**inizio di un net** sui talkgroup che scegli: `Environment=OBP_NET_TGS=22261,91` (un avviso quando una chiamata parte dopo almeno 30 minuti di silenzio su quel talkgroup).
+
+`Environment=OBP_SMART_ALERTS=0` disattiva gli avvisi di silenzio, BCSQ e net.
 
 ### 6.5 Pagina ADN Live e pulsanti 🎧
 Funzionano subito su `/obpmap/live/`. Per cambiare la pagina incorporata, imposta `adnLiveUrl` in `config.js`.

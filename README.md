@@ -131,9 +131,11 @@ A second page about **what really happened** on your server. Everything is measu
 
 - **Value of each link** (7 days): for every OBP, the calls it brought in that arrived **only** through it, the calls that had already arrived another way (duplicates), the forwards it accepted and the ones it refused with BCSQ. Each link gets a verdict: **essential** (it carries at least 10 % of the useful traffic), **redundant** (less than 20 % of its traffic is useful) or **useful**.
 - **Rhythm of the network**: a heat map of calls for every hour of the week, for all talkgroups or one of them. It shows when the nets are on and which hours are quiet, which is handy for planning a net or maintenance. The data add up week after week.
+- **Net calendar**: the nets that repeat every week are found automatically (a talkgroup clearly busier than usual at the same hour in at least 3 of the last 5 weeks), shown in your time zone and downloadable for any calendar app (`data/nets.ics`, button *📅 Add to calendar*). It needs about 3 weeks of data.
 - **Journey of a talkgroup** (7 days): where its calls came from (OBP or local users), where they were forwarded, and the most active operators.
 - **Link timeline** (7 days): every OBP link on the same time line. Outages that happen **at the same time on several links** are listed, because they usually point to your own server or network rather than to the partners.
-- **ADN servers using adn-obpmap** *(opt-in)*: a shared overview of the servers whose sysops chose to take part (see 6.9). Each server publishes its own small `insights.json`; nobody polls other dashboards.
+- **Monthly report**: calls, talk time, operators, top talkgroups and operators of every month (13 months kept), printable as PDF.
+- **ADN servers using adn-obpmap** *(opt-in)*: who is active in the last hour, the busiest talkgroups of the shared network and its usual traffic at this hour, then a shared overview of the servers whose sysops chose to take part (see 6.9). Each server publishes its own small `insights.json`; nobody polls other dashboards.
 
 ---
 
@@ -283,6 +285,8 @@ Its settings are in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WS_PORT`: the ADN Monitor port;
 - `OBP_ALERT_LANG`: `en` or `it`;
 - `OBP_WEEKLY`: `0` switches off the weekly Telegram summary;
+- `OBP_NET_TGS`: talkgroups whose net start is announced on Telegram (e.g. `22261,91`);
+- `OBP_SMART_ALERTS`: `0` switches off the silence, BCSQ and net notices;
 - `OBPMAP_DIR`: the installation folder.
 
 After editing the file, run `systemctl daemon-reload && systemctl restart obp-recorder`.
@@ -317,6 +321,15 @@ The cron job `/etc/cron.d/obpmap-netfetch` copies the files every minute.
 If the file is missing, no alerts are sent.
 
 **Weekly summary.** With the same file, every **Monday from 09:00** (server time) the recorder sends a summary of the last 7 days: calls, talk time, top 5 talkgroups and operators, uptime of each OBP link and the BCSQ share. To switch it off add `Environment=OBP_WEEKLY=0` to the service.
+
+**Monthly report.** On the **1st of every month from 09:00** the recorder sends the summary of the month that just ended.
+
+**Smart alerts.** Besides disconnections, the recorder also tells you about:
+- an **unusual silence**: no calls in the last hour while this hour usually has traffic (after 3 weeks of data), and when traffic is back;
+- a link whose **BCSQ share changes suddenly** (40 points or more in the last 6 hours compared with the week before): usually a routing change somewhere in the network;
+- the **start of a net** on the talkgroups you choose: `Environment=OBP_NET_TGS=22261,91` (a notice when a call starts after at least 30 minutes of quiet on that talkgroup).
+
+`Environment=OBP_SMART_ALERTS=0` switches off the silence, BCSQ and net notices.
 
 ### 6.5 ADN Live page and 🎧 buttons
 They work out of the box at `/obpmap/live/`. To change the embedded page, set `adnLiveUrl` in `config.js`.

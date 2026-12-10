@@ -243,6 +243,11 @@ RHYTHM = BASE + '/data/rhythm.json'       # calls per hour of the week (UTC), al
 INSIGHTS = BASE + '/data/insights.json'   # small file for the Insights page and the shared ADN overview
 
 
+def week_no(ts):
+    """Number of the week (UTC, weeks start on Monday 00:00)."""
+    return int((ts - 345600) // 604800)
+
+
 class Rhythm:
     """Calls per hour of the week (168 cells, Monday 00 UTC first), summed over every week since the start."""
     def __init__(self):
@@ -260,8 +265,21 @@ class Rhythm:
         i = g.tm_wday * 24 + g.tm_hour
         self.d['all'][i] += 1
         self.d['tg'].setdefault(str(tg), [0] * 168)[i] += 1
+        # calls per talkgroup, hour of the week and week (last 8 weeks): finds the nets that repeat every week
+        wk = str(week_no(ts))
+        c = self.d.setdefault('occ', {}).setdefault(str(tg), {}).setdefault(str(i), {})
+        c[wk] = c.get(wk, 0) + 1
 
     def save(self):
+        old = week_no(time.time()) - 8
+        occ = self.d.setdefault('occ', {})
+        for g in list(occ):
+            for cell in list(occ[g]):
+                occ[g][cell] = {w: n for w, n in occ[g][cell].items() if int(w) > old}
+                if not occ[g][cell]:
+                    del occ[g][cell]
+            if not occ[g]:
+                del occ[g]
         tg = self.d['tg']
         if len(tg) > 120:                          # keep the 80 busiest talkgroups
             keep = sorted(tg, key=lambda k: -sum(tg[k]))[:80]
@@ -273,6 +291,169 @@ class Rhythm:
 
 
 RH = Rhythm()
+
+MONTHLY = BASE + '/data/monthly.json'   # calls, talk time, talkgroups and operators per month (13 months)
+
+
+class Monthly:
+    def __init__(self):
+        self.d = {'v': 1, 'm': {}, 'sent': ''}
+        try:
+            with open(MONTHLY, encoding='utf-8') as fh:
+                self.d = json.load(fh)
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('monthly unreadable, starting fresh:', e)
+
+    def add(self, ts, call, tg, secs):
+        m = self.d['m'].setdefault(time.strftime('%Y-%m', time.localtime(ts)), {'n': 0, 's': 0, 'tg': {}, 'ops': {}})
+        m['n'] += 1
+        m['s'] += round(secs)
+        m['tg'][str(tg)] = m['tg'].get(str(tg), 0) + 1
+        m['ops'][str(call)] = m['ops'].get(str(call), 0) + 1
+
+    def save(self):
+        keep = sorted(self.d['m'])[-13:]
+        self.d['m'] = {k: self.d['m'][k] for k in keep}
+        tmp = MONTHLY + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump(self.d, fh, separators=(',', ':'))
+        os.replace(tmp, MONTHLY)
+
+
+MO = Monthly()
+
+
+def nets(now):
+    """Nets that repeat every week: same talkgroup, same hour, clearly busier than usual in 3 of the last 5 weeks."""
+    cur = week_no(now)
+    weeks = [str(w) for w in range(cur - 4, cur + 1)]      # the last 4 full weeks and the current one
+    found = []
+    for tg, cells in RH.d.get('occ', {}).items():
+        # a busy talkgroup is active at every hour: a net is an hour clearly busier than its usual level
+        base = sum(wk.get(w, 0) for wk in cells.values() for w in weeks) / (168 * len(weeks))
+        hit = {}
+        for cell, wk in cells.items():
+            act = [w for w in weeks if wk.get(w, 0) >= max(3, 4 * base)]
+            if len(act) >= 3:
+                hit[int(cell)] = round(sum(wk[w] for w in act) / len(act), 1)
+        for c in sorted(hit):                   # merge hours that follow each other into one net
+            if c - 1 in hit:
+                continue
+            h = 1
+            while c + h in hit:
+                h += 1
+            found.append({'tg': tg, 'cell': c, 'hours': h, 'calls': round(sum(hit[c + i] for i in range(h)), 1)})
+    found.sort(key=lambda x: x['cell'])
+    return found
+
+
+def ics(found, now):
+    """Calendar file of the nets (weekly events), for phones and calendar apps."""
+    monday = 345600 + week_no(now) * 604800
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//adn-obpmap//nets//EN', 'CALSCALE:GREGORIAN',
+             'X-WR-CALNAME:%s nets' % SERVER_NAME]
+    for x in found:
+        t = monday + x['cell'] * 3600
+        if t < now - 7200:
+            t += 604800
+        name = S.tgn.get(x['tg'], '')
+        lines += ['BEGIN:VEVENT', 'UID:net-%s-%d@adn-obpmap' % (x['tg'], x['cell']),
+                  'DTSTAMP:' + time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now)),
+                  'DTSTART:' + time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(t)),
+                  'DURATION:PT%dH' % x['hours'], 'RRULE:FREQ=WEEKLY',
+                  'SUMMARY:Net TG %s%s' % (x['tg'], (' ' + name) if name else ''),
+                  'DESCRIPTION:Detected by adn-obpmap on %s (about %s calls)' % (SERVER_NAME, x['calls']),
+                  'END:VEVENT']
+    lines.append('END:VCALENDAR')
+    tmp = BASE + '/data/nets.ics.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        fh.write('\r\n'.join(lines) + '\r\n')
+    os.replace(tmp, BASE + '/data/nets.ics')
+
+
+# ---------------- smart alerts (Telegram) ----------------
+NET_TGS = {t.strip() for t in os.environ.get('OBP_NET_TGS', '').split(',') if t.strip()}
+SMART = os.environ.get('OBP_SMART_ALERTS', '1') != '0'
+STXT = {'en': ('Unusual silence: no calls in the last hour, while this hour usually has about %s.',
+               'Traffic is back after the silence.',
+               '%s: share of forwards quenched by BCSQ went from %d %% to %d %% in the last 6 hours (routing changed somewhere?).',
+               'Net started on TG %s%s (%s).',
+               'Monthly report', 'calls', 'talk time', 'operators', 'Top talkgroups', 'Top operators', 'OBP links (uptime)'),
+        'it': ('Silenzio insolito: nessuna chiamata nell\'ultima ora, mentre di solito a quest\'ora ce ne sono circa %s.',
+               'Il traffico è ripreso dopo il silenzio.',
+               '%s: la quota di inoltri rifiutati con BCSQ è passata dal %d %% al %d %% nelle ultime 6 ore (cambio di instradamento da qualche parte?).',
+               'Net iniziato sul TG %s%s (%s).',
+               'Rapporto mensile', 'chiamate', 'tempo di parlato', 'operatori', 'Talkgroup più attivi', 'Operatori più attivi',
+               'Collegamenti OBP (disponibilità)')}.get(ALERT_LANG)
+SM = {'silent': False, 'bcsq': {}, 'tg': {}}
+
+
+def new_call(tg, call, now):
+    """A call starts: Telegram notice when a net begins on one of the chosen talkgroups (OBP_NET_TGS)."""
+    tg = str(tg)
+    last = SM['tg'].get(tg, 0)
+    SM['tg'][tg] = now
+    if SMART and STXT and tg in NET_TGS and now - last > 1800:
+        name = S.tgn.get(tg, '')
+        telegram('\U0001F4E2 <b>%s</b> · ' % SERVER_NAME + STXT[3] % (tg, (' ' + name) if name else '', call))
+
+
+def smart(now):
+    """Once a minute: unusual silence, and links whose BCSQ share changes suddenly."""
+    if not SMART or not STXT or not os.path.exists(TG_CONF):
+        return
+    weeks = (now - RH.d['since']) / 604800
+    if weeks >= 3:
+        g = time.gmtime(now)
+        avg = RH.d['all'][g.tm_wday * 24 + g.tm_hour] / weeks
+        calls = sum(n for k, v in S.b.items() if k >= now - 3600 for n, sec in v['t'].values())
+        if not SM['silent'] and avg >= 6 and calls == 0 and any(o.get('up') for o in H.obps.values()):
+            SM['silent'] = True
+            telegram('\U0001F910 <b>%s</b> · ' % SERVER_NAME + STXT[0] % round(avg))
+        elif SM['silent'] and calls > 0:
+            SM['silent'] = False
+            telegram('\U0001F50A <b>%s</b> · ' % SERVER_NAME + STXT[1])
+    t6, t7 = now - 6 * 3600, now - 7 * 86400
+    for name in H.obps:
+        a = [0, 0]
+        for t, v in H.buckets.items():
+            if t >= t6 and name in v['o']:
+                x = v['o'][name]; a[0] += x[1]; a[1] += x[4] if len(x) > 4 else 0
+        b = [0, 0]
+        for t, v in H.long.items():
+            if t7 <= t < t6 and name in v['o']:
+                x = v['o'][name]; b[0] += x[1]; b[1] += x[4] if len(x) > 4 else 0
+        if sum(a) < 40 or sum(b) < 200:
+            continue
+        p6, pb = round(100 * a[1] / sum(a)), round(100 * b[1] / sum(b))
+        if abs(p6 - pb) >= 40 and now - SM['bcsq'].get(name, 0) > 12 * 3600:
+            SM['bcsq'][name] = now
+            telegram('\U0001F500 <b>%s</b> · ' % SERVER_NAME + STXT[2] % (name.replace('OBP-', ''), pb, p6))
+
+
+def monthly_report(now):
+    """On the 1st of the month from 09:00: Telegram summary of the month that just ended."""
+    if not STXT or not os.path.exists(TG_CONF):
+        return
+    lt = time.localtime(now)
+    if lt.tm_mday != 1 or lt.tm_hour < 9:
+        return
+    prev = time.strftime('%Y-%m', time.localtime(now - 2 * 86400))
+    m = MO.d['m'].get(prev)
+    if not m or MO.d.get('sent') == prev:
+        return
+    MO.d['sent'] = prev
+    MO.save()
+    lines = ['\U0001F4C5 <b>%s · %s %s</b>' % (SERVER_NAME, STXT[4], prev),
+             '%d %s · %s %s · %d %s' % (m['n'], STXT[5], STXT[6], dur(m['s']), len(m['ops']), STXT[7])]
+    top = sorted(m['tg'].items(), key=lambda x: -x[1])[:5]
+    lines += ['', '<b>%s</b>' % STXT[8]] + ['%d. TG %s · %d' % (i + 1, (g + ' ' + S.tgn.get(g, '')).strip(), n) for i, (g, n) in enumerate(top)]
+    topc = sorted(m['ops'].items(), key=lambda x: -x[1])[:5]
+    lines += ['', '<b>%s</b>' % STXT[9]] + ['%d. %s · %d' % (i + 1, (c + ' ' + S.csn.get(c, '')).strip(), n) for i, (c, n) in enumerate(topc)]
+    telegram('\n'.join(lines))
+    log('monthly report sent for', prev)
 
 
 def journey(ts, tg, src, dests):
@@ -328,17 +509,30 @@ def insights(now):
     except Exception:
         ver = ''
     up = sum(1 for o in H.obps.values() if o.get('up'))
+    found = nets(now)
+    ics(found, now)
+    n1 = sum(n for k, v in S.b.items() if k >= now - 3600 for n, sec in v['t'].values())
+    months = {}
+    for k, m in MO.d['m'].items():
+        months[k] = {'n': m['n'], 's': m['s'], 'ops': len(m['ops']),
+                     'tg': sorted(m['tg'].items(), key=lambda x: -x[1])[:10],
+                     'cs': sorted(m['ops'].items(), key=lambda x: -x[1])[:10]}
+    for m in months.values():
+        jt.extend(g for g, n in m['tg'])
     top24 = max(tg24.items(), key=lambda x: x[1])[0] if tg24 else ''
     out = {'v': 1, 'updated': int(now), 'server': SERVER_NAME, 'version': ver,
            'obps': H.obps, 'link': link, 'up7': up7,
            'out': [x for x in H.out if (x[2] or now) >= t7], 'hsince': H.hsince,
            'rhythm': {'since': RH.d['since'], 'all': RH.d['all'], 'tg': {k: rtg[k] for k in rtop}},
-           'journeys': journeys,
-           'tgn': {g: S.tgn[g] for g in set(jt) | set(rtop) | {top24} if g in S.tgn},
+           'journeys': journeys, 'nets': found, 'months': months,
+           'weeks': round((now - RH.d['since']) / 604800, 1),
+           'tgn': {g: S.tgn[g] for g in set(jt) | set(rtop) | {top24} | {x['tg'] for x in found} | set(tg24) if g in S.tgn},
+           'csn': {c: S.csn[c] for m in months.values() for c, n in m['cs'] if c in S.csn},
            'summary': {'calls24': n24, 'talk24': round(s24), 'ops24': len(ops24), 'obp_up': up, 'obp_total': len(H.obps),
                        'bcsq7': round(100 * qc / (txc + qc)) if txc + qc else None,
                        'uptime7': round(sum(up7.values()) / len(up7), 1) if up7 else None,
-                       'top_tg24': top24}}
+                       'top_tg24': top24, 'calls1h': n1,
+                       'tg24': sorted(tg24.items(), key=lambda x: -x[1])[:10]}}
     tmp = INSIGHTS + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, separators=(',', ':'))
@@ -476,6 +670,11 @@ def on_state(ob, now):
         health(name, info.get('NETWORK_ID'), bool(info.get('CONNECTED')), now)
         for sid, s in (info.get('STREAMS') or {}).items():
             d = 'RX' if s and s[0] == 'RX' else 'TX'
+            if sid not in live:
+                try:
+                    new_call(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now)
+                except Exception as e:
+                    log('alert error:', e)
             st = live.setdefault(sid, {'first': now, 'last': now, 'seen': {},
                                        'meta': (s[1] if len(s) > 1 else '?', s[2] if len(s) > 2 else '?',
                                                 s[4] if len(s) > 4 else 0)})
@@ -509,6 +708,7 @@ def finish(st):
         H.add(st['first'], o, 5, 1)
     journey(st['first'], tg, src, [o for (o, d) in st.get('txok', ())])
     RH.add(st['first'], tg)
+    MO.add(st['first'], call, tg, longest)
     for (o, d), (a, b, vis) in st['seen'].items():
         if d == 'TX' and (o, d) not in st.get('txok', ()):   # quenched by BCSQ: not real traffic, kept apart
             H.add(st['first'], o, 4, 1)
@@ -613,7 +813,10 @@ def run_ws():
             weekly(now)
             try:
                 RH.save()
+                MO.save()
                 insights(now)
+                smart(now)
+                monthly_report(now)
             except Exception as e:
                 log('insights error:', e)
 
@@ -623,6 +826,7 @@ def stop(*_):
         H.save()
         S.save()
         RH.save()
+        MO.save()
         log('history saved, exiting')
     finally:
         sys.exit(0)
