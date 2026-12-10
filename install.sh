@@ -49,7 +49,11 @@ cp "$HERE"/web/insights/index.html "$DEST/insights/"
 # cache-busting: every update gets its own ?v= on the scripts, so browsers never keep old copies
 VER=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || date +%s)
 sed -i -E "s/\.js\?v=[0-9A-Za-z]+/.js?v=$VER/g" "$DEST/index.html" "$DEST/live/index.html" "$DEST/insights/index.html"
-cat "$HERE/VERSION" > "$DEST/version.txt" 2>/dev/null || echo "$VER" > "$DEST/version.txt"
+cat "$HERE/VERSION" > "$DEST/version.txt"
+# partner addresses for "Link quality": read from adn-server.yaml by root (only name, NETWORK_ID, TARGET_IP)
+install -m 755 "$HERE/system/obpmap-partners" /usr/local/sbin/obpmap-partners
+echo "*/15 * * * * root /usr/local/sbin/obpmap-partners >/dev/null 2>&1" > /etc/cron.d/obpmap-partners
+/usr/local/sbin/obpmap-partners || warn "obpmap-partners: no adn-server.yaml found (Link quality will stay empty)" 2>/dev/null || echo "$VER" > "$DEST/version.txt"
 cp "$HERE/recorder/recorder.py" "$HERE/recorder/netfetch.sh" "$DEST"/
 chmod 755 "$DEST/netfetch.sh"
 [ -f "$DEST/netfetch.list" ] || cp "$HERE/recorder/netfetch.example.list" "$DEST/netfetch.list"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 – 2026-12-10
+
+- Link quality: the ADN Monitor does not send the partner addresses, so the new root helper `obpmap-partners` (cron, every 15 min) reads only name, NETWORK_ID and TARGET_IP of each OpenBridge from `adn-server.yaml` into `/etc/obpmap/partners.json` (root:obprec 640)
+
 ## 1.6.0 – 2026-12-10
 
 Insights page:

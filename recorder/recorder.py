@@ -384,7 +384,21 @@ for _k, _v in list(HE.d.items()):          # files hold {call: {'n': name, 'c': 
 QUALITY = BASE + '/data/quality.json'
 QSTEP = 600                                  # one measurement every 10 minutes, 7 days kept
 PING = os.environ.get('OBP_PING', '1') != '0'
-IPS = {}                                     # obp -> address of the partner (from the Monitor, if it tells)
+IPS = {}                                     # obp -> address of the partner
+PARTNERS = '/etc/obpmap/partners.json'       # written by obpmap-partners (root, cron) from adn-server.yaml
+PART = {'t': 0, 'd': {}}
+
+
+def partner_ip(name, nid):
+    """Partner address from partners.json (re-read every 10 minutes), by OBP name or NETWORK_ID."""
+    if time.time() - PART['t'] > 600:
+        PART['t'] = time.time()
+        try:
+            with open(PARTNERS, encoding='utf-8') as fh:
+                PART['d'] = json.load(fh)
+        except Exception:
+            PART['d'] = {}
+    return PART['d'].get(name) or PART['d'].get('#%s' % nid)
 
 
 class Quality:
@@ -912,12 +926,12 @@ def on_state(ob, now):
     for name, info in ob.items():
         info = info or {}
         H.obps[name] = {'nid': info.get('NETWORK_ID'), 'up': bool(info.get('CONNECTED'))}
-        ip = obp_address(info)
+        ip = obp_address(info) or partner_ip(name, info.get('NETWORK_ID'))
         if ip:
             IPS[name] = ip
         elif name not in IPS and not FIELDS_LOGGED:
             FIELDS_LOGGED.append(1)
-            log('OBP fields from the Monitor (no partner address found):', sorted(info))
+            log('no partner address for', name, '- run obpmap-partners as root (see README, Link quality)')
         health(name, info.get('NETWORK_ID'), bool(info.get('CONNECTED')), now)
         for sid, s in (info.get('STREAMS') or {}).items():
             d = 'RX' if s and s[0] == 'RX' else 'TX'
