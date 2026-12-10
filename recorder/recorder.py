@@ -67,8 +67,8 @@ class History:
                 for t, v in self.buckets.items():
                     lb = self.long.setdefault(t // LSTEP * LSTEP, {'o': {}, 'f': {}})
                     for k, x in v['o'].items():
-                        y = lb['o'].setdefault(k, [0, 0, 0, 0, 0])
-                        for i, val in enumerate(x[:5]):
+                        y = lb['o'].setdefault(k, [0, 0, 0, 0, 0, 0])
+                        for i, val in enumerate(x[:6]):
                             y[i] += val
                     for k, x in v['f'].items():
                         y = lb['f'].setdefault(k, [0, 0, 0])
@@ -88,8 +88,8 @@ class History:
 
     def add(self, ts, obp, idx, val):
         for b in (self.bucket(ts), self.lbucket(ts)):
-            o = b['o'].setdefault(obp, [0, 0, 0, 0, 0])
-            while len(o) < 5:
+            o = b['o'].setdefault(obp, [0, 0, 0, 0, 0, 0])
+            while len(o) < 6:
                 o.append(0)
             o[idx] += val
 
@@ -115,7 +115,8 @@ class History:
         def pack(src):
             out = []
             for t, v in sorted(src.items()):
-                o = {k: [x[0], x[1], round(x[2]), round(x[3])] + ([x[4]] if len(x) > 4 and x[4] else []) for k, x in v['o'].items()}
+                o = {k: [x[0], x[1], round(x[2]), round(x[3])] + (x[4:6] if len(x) > 5 and x[5] else [x[4]] if len(x) > 4 and x[4] else [])
+                     for k, x in v['o'].items()}
                 f = {k: [x[0], round(x[1])] + ([x[2]] if len(x) > 2 and x[2] else []) for k, x in v['f'].items()}
                 out.append([t, o, f])
             return out
@@ -237,6 +238,111 @@ class Stats:
 
 
 S = Stats()
+
+RHYTHM = BASE + '/data/rhythm.json'       # calls per hour of the week (UTC), all weeks since the start
+INSIGHTS = BASE + '/data/insights.json'   # small file for the Insights page and the shared ADN overview
+
+
+class Rhythm:
+    """Calls per hour of the week (168 cells, Monday 00 UTC first), summed over every week since the start."""
+    def __init__(self):
+        self.d = {'v': 1, 'since': int(time.time()), 'all': [0] * 168, 'tg': {}}
+        try:
+            with open(RHYTHM, encoding='utf-8') as fh:
+                self.d = json.load(fh)
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('rhythm unreadable, starting fresh:', e)
+
+    def add(self, ts, tg):
+        g = time.gmtime(ts)
+        i = g.tm_wday * 24 + g.tm_hour
+        self.d['all'][i] += 1
+        self.d['tg'].setdefault(str(tg), [0] * 168)[i] += 1
+
+    def save(self):
+        tg = self.d['tg']
+        if len(tg) > 120:                          # keep the 80 busiest talkgroups
+            keep = sorted(tg, key=lambda k: -sum(tg[k]))[:80]
+            self.d['tg'] = {k: tg[k] for k in keep}
+        tmp = RHYTHM + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump(self.d, fh, separators=(',', ':'))
+        os.replace(tmp, RHYTHM)
+
+
+RH = Rhythm()
+
+
+def journey(ts, tg, src, dests):
+    """Where each call came from and where it was forwarded, per talkgroup (5-min stats buckets, 7 days)."""
+    b = S.b.setdefault(int(ts) // SSTEP * SSTEP, {'t': {}, 'c': {}})
+    j = b.setdefault('j', {}).setdefault(str(tg), {})
+    j['#' + src] = j.get('#' + src, 0) + 1          # one per call: where it came from
+    for d in dests or ['']:
+        k = src + '>' + d
+        j[k] = j.get(k, 0) + 1
+
+
+def insights(now):
+    """insights.json: link value, rhythm, talkgroup journeys and a short summary (read by insights/ and other servers)."""
+    t7 = now - 7 * 86400
+    link = {}
+    for t, v in H.long.items():
+        if t < t7:
+            continue
+        for o, x in v['o'].items():
+            a = link.setdefault(o, [0, 0, 0, 0])          # rx, rx duplicates, tx accepted, tx quenched
+            a[0] += x[0]; a[1] += x[5] if len(x) > 5 else 0; a[2] += x[1]; a[3] += x[4] if len(x) > 4 else 0
+    up7 = {}
+    start = max(t7, H.hsince)
+    for name in H.obps:
+        down = sum(max(0, min(b or now, now) - max(a, start)) for o, a, b in H.out if o == name)
+        up7[name] = round(100 * (1 - down / max(1, now - start)), 1)
+    J, OPS = {}, {}
+    n24 = s24 = 0
+    ops24, tg24 = set(), {}
+    for k, v in S.b.items():
+        if k < t7:
+            continue
+        for tg, e in v.get('j', {}).items():
+            a = J.setdefault(tg, {})
+            for kk, n in e.items():
+                a[kk] = a.get(kk, 0) + n
+        for cs, x in v['c'].items():
+            o = OPS.setdefault(x[3], {})
+            o[cs] = o.get(cs, 0) + x[0]
+        if k >= now - 86400:
+            for tg, (n, sec) in v['t'].items():
+                n24 += n; s24 += sec; tg24[tg] = tg24.get(tg, 0) + n
+            ops24.update(v['c'])
+    jt = sorted(J, key=lambda g: -sum(J[g].values()))[:25]
+    journeys = {g: {'e': J[g], 'ops': sorted(OPS.get(g, {}).items(), key=lambda x: -x[1])[:6]} for g in jt}
+    rtg = RH.d['tg']
+    rtop = sorted(rtg, key=lambda k: -sum(rtg[k]))[:20]
+    txc = sum(a[2] for a in link.values()); qc = sum(a[3] for a in link.values())
+    try:
+        with open(BASE + '/version.txt', encoding='utf-8') as fh:
+            ver = fh.read().strip()
+    except Exception:
+        ver = ''
+    up = sum(1 for o in H.obps.values() if o.get('up'))
+    top24 = max(tg24.items(), key=lambda x: x[1])[0] if tg24 else ''
+    out = {'v': 1, 'updated': int(now), 'server': SERVER_NAME, 'version': ver,
+           'obps': H.obps, 'link': link, 'up7': up7,
+           'out': [x for x in H.out if (x[2] or now) >= t7], 'hsince': H.hsince,
+           'rhythm': {'since': RH.d['since'], 'all': RH.d['all'], 'tg': {k: rtg[k] for k in rtop}},
+           'journeys': journeys,
+           'tgn': {g: S.tgn[g] for g in set(jt) | set(rtop) | {top24} if g in S.tgn},
+           'summary': {'calls24': n24, 'talk24': round(s24), 'ops24': len(ops24), 'obp_up': up, 'obp_total': len(H.obps),
+                       'bcsq7': round(100 * qc / (txc + qc)) if txc + qc else None,
+                       'uptime7': round(sum(up7.values()) / len(up7), 1) if up7 else None,
+                       'top_tg24': top24}}
+    tmp = INSIGHTS + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(out, fh, separators=(',', ':'))
+    os.replace(tmp, INSIGHTS)
 live = {}   # stream id -> {'first': ts, 'last': ts, 'seen': {(obp, dir): [first, last]}}
 pending = {}  # obp -> time the raw state started to differ from the confirmed state
 
@@ -399,6 +505,10 @@ def finish(st):
     longest = max([lg[1] - lg[0] for lg in st['seen'].values()] + [1.0])
     call, tg, dmrid = st.get('meta', ('?', '?', 0))
     S.add(st['first'], call, tg, dmrid, src.replace('OBP-', ''), longest)
+    for o in srcs[1:]:                                   # same call arrived again over another OBP: a duplicate
+        H.add(st['first'], o, 5, 1)
+    journey(st['first'], tg, src, [o for (o, d) in st.get('txok', ())])
+    RH.add(st['first'], tg)
     for (o, d), (a, b, vis) in st['seen'].items():
         if d == 'TX' and (o, d) not in st.get('txok', ()):   # quenched by BCSQ: not real traffic, kept apart
             H.add(st['first'], o, 4, 1)
@@ -501,12 +611,18 @@ def run_ws():
             S.save()
             last_stats = now
             weekly(now)
+            try:
+                RH.save()
+                insights(now)
+            except Exception as e:
+                log('insights error:', e)
 
 
 def stop(*_):
     try:
         H.save()
         S.save()
+        RH.save()
         log('history saved, exiting')
     finally:
         sys.exit(0)

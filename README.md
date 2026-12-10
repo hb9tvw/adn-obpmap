@@ -125,6 +125,16 @@ The selector in the header has the same 17 languages as ADN Monitor: EN, ES, PT,
 
 The recorder can send a Telegram message when an OBP **stays disconnected for more than 2 minutes**, and when it **comes back**, telling how long it was down. Messages are in English or Italian.
 
+### 1.12 📊 Insights page (`/obpmap/insights/`)
+
+A second page about **what really happened** on your server. Everything is measured by the recorder, nothing is simulated:
+
+- **Value of each link** (7 days): for every OBP, the calls it brought in that arrived **only** through it, the calls that had already arrived another way (duplicates), the forwards it accepted and the ones it refused with BCSQ. Each link gets a verdict: **essential** (it carries at least 10 % of the useful traffic), **redundant** (less than 20 % of its traffic is useful) or **useful**.
+- **Rhythm of the network**: a heat map of calls for every hour of the week, for all talkgroups or one of them. It shows when the nets are on and which hours are quiet, which is handy for planning a net or maintenance. The data add up week after week.
+- **Journey of a talkgroup** (7 days): where its calls came from (OBP or local users), where they were forwarded, and the most active operators.
+- **Link timeline** (7 days): every OBP link on the same time line. Outages that happen **at the same time on several links** are listed, because they usually point to your own server or network rather than to the partners.
+- **ADN servers using adn-obpmap** *(opt-in)*: a shared overview of the servers whose sysops chose to take part (see 6.9). Each server publishes its own small `insights.json`; nobody polls other dashboards.
+
 ---
 
 ## 2. How it works
@@ -339,6 +349,15 @@ In `adn-monitor.yaml`, add the items to `nav_links`, then restart the Monitor. T
 sudo systemctl restart adn-monitor
 ```
 
+### 6.9 Insights page and the shared overview
+The Insights page works out of the box at `/obpmap/insights/` after the update (the recorder writes `data/insights.json` every minute; the first figures appear after a few calls, the rhythm map fills up over the weeks). You can add it to the dashboard menu like the other pages (`url: "/obpmap/insights/"`).
+
+**Taking part in the shared overview** (optional):
+1. Switch it on for your server: `sudo touch /opt/obpmap/federation.on`. From then on `netfetch.sh` reads every 10 minutes the list of participating servers ([`servers.json`](servers.json) in this repository) and their `insights.json`.
+2. To appear in the list yourself, ask HB9TVW (ADN sysop group on Telegram, or a GitHub issue) with your server number, name, country code and the address of your map (e.g. `https://NNNN.adn.systems/obpmap/`). Your `data/insights.json` must be reachable from the internet (it is, with the standard Apache setup).
+
+To leave, delete `federation.on` and ask to be removed from `servers.json`.
+
 ---
 
 ## 7. Updating and uninstalling
@@ -389,6 +408,7 @@ web/                      → copied to /opt/obpmap
   listen.js               🎧 buttons
   i18n.js                 17 languages
   live/index.html         ADN Live page
+  insights/index.html     📊 Insights page
   manifest.template.webmanifest, sw.js   installable app
 recorder/
   recorder.py             obp-recorder (python3, standard library only)
@@ -399,6 +419,8 @@ system/
   obpmap-netfetch.cron    cron job
   apache-obpmap.conf      lines to add to Apache
 tools/make_icons.py       creates the app icons
+tools/obp_probe.py        read-only measurement of OBP forwards
+servers.json              servers in the shared Insights overview
 install.sh                installer / updater
 ```
 

@@ -41,12 +41,13 @@ say "Recorder user: $USER_REC"
 id "$USER_REC" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$USER_REC"
 
 say "Copying files to $DEST"
-mkdir -p "$DEST/live" "$DEST/data"
+mkdir -p "$DEST/live" "$DEST/insights" "$DEST/data"
 cp "$HERE"/web/*.js "$HERE"/web/index.html "$DEST"/
 cp "$HERE"/web/live/index.html "$DEST/live/"
+cp "$HERE"/web/insights/index.html "$DEST/insights/"
 # cache-busting: every update gets its own ?v= on the scripts, so browsers never keep old copies
 VER=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || date +%s)
-sed -i -E "s/\.js\?v=[0-9A-Za-z]+/.js?v=$VER/g" "$DEST/index.html" "$DEST/live/index.html"
+sed -i -E "s/\.js\?v=[0-9A-Za-z]+/.js?v=$VER/g" "$DEST/index.html" "$DEST/live/index.html" "$DEST/insights/index.html"
 cat "$HERE/VERSION" > "$DEST/version.txt" 2>/dev/null || echo "$VER" > "$DEST/version.txt"
 cp "$HERE/recorder/recorder.py" "$HERE/recorder/netfetch.sh" "$DEST"/
 chmod 755 "$DEST/netfetch.sh"

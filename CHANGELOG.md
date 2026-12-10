@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 – 2026-12-10
+
+New **📊 Insights** page (`/obpmap/insights/`), everything measured by the recorder:
+- **Value of each link** (7 days): unique calls in, duplicates in, forwards accepted and refused by BCSQ, useful share, uptime and a verdict (essential / useful / redundant)
+- **Rhythm of the network**: calls per hour of the week, all talkgroups or one, summed week after week
+- **Journey of a talkgroup** (7 days): where its calls came from, where they were forwarded, most active operators
+- **Link timeline** (7 days): all OBP links on one time line, with outages that happened on several links at the same time
+- **ADN servers using adn-obpmap**: opt-in shared overview (`federation.on`, list of servers in `servers.json`)
+
+Recorder: counts calls that arrive twice over different OBPs (duplicates), records talkgroup journeys, keeps the weekly rhythm (`data/rhythm.json`) and writes `data/insights.json` every minute.
+
 ## 1.3.2 – 2026-12-05
 
 - **Docker:** new section 4.2 in the README and the folder `docker/` for ADN servers installed with ADN-Install (Traefik): separate compose project (web + recorder), nginx config and a Traefik example. Tested on ADN 2021 (Greece) by Stavros

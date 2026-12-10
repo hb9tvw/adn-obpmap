@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{SRV} · Insights</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08111f;--bg2:#0d1a2e;--card:#101d33;--card2:#0c182b;--line:#22344f;--line2:#2c4466;
+  --txt:#e3edf8;--mut:#8aa3bf;--teal:#2dd4bf;--rx:#3cf07a;--tx:#f87171;--amber:#f5b041;--q:#94a3b8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,#16345a 0%,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));
+  color:var(--txt);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 24px;background:rgba(9,18,33,.95);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;color:var(--teal);text-decoration:none}
+.brand img{height:34px;width:auto}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--mut);font-weight:600;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid transparent}
+nav a:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+nav a.on{color:var(--teal);border-color:rgba(45,212,191,.45);background:rgba(45,212,191,.08)}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 30px;display:grid;gap:18px}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+.card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-size:20px;margin:0}
+h2{font-size:17px;margin:0}
+h2 small{font-weight:500;color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:12.5px;line-height:1.5;margin:4px 0 10px}
+.ctl{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+select,.seg button{background:#0b1626;color:var(--txt);border:1px solid var(--line2);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px}
+.seg{display:flex;gap:4px}.seg button{cursor:pointer;color:var(--mut)}.seg button.on{color:var(--teal);border-color:rgba(45,212,191,.5)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:var(--mut);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid rgba(34,52,79,.6);vertical-align:middle}
+th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.fl{width:22px;height:15px;border-radius:3px;vertical-align:-3px;margin-right:7px;object-fit:cover}
+.bar{height:9px;border-radius:5px;background:#1b2b44;overflow:hidden;min-width:90px;display:flex}
+.bar i{display:block;height:100%}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.b-ess{background:rgba(60,240,122,.15);color:var(--rx)}.b-use{background:rgba(45,212,191,.13);color:var(--teal)}
+.b-red{background:rgba(148,163,184,.16);color:var(--q)}.b-new{background:rgba(245,176,65,.14);color:var(--amber)}
+.mut{color:var(--mut)}.rx{color:var(--rx)}.tx{color:var(--tx)}.q{color:var(--q)}.am{color:var(--amber)}
+.hm{display:grid;grid-template-columns:44px repeat(24,1fr);gap:2px;font-size:11px}
+.hm div{height:22px;border-radius:3px}
+.hm .l{color:var(--mut);display:flex;align-items:center;height:auto}
+.hm .h{color:var(--mut);text-align:center;height:auto;font-size:10px}
+.legend{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:2px}
+.jw{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.jl{display:grid;gap:5px}
+.jr{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 48px;gap:8px;align-items:center;font-size:13px}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ops span{background:#0b1626;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12px}
+.tl{display:grid;grid-template-columns:minmax(150px,220px) 1fr 60px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.track{position:relative;height:16px;background:rgba(60,240,122,.22);border-radius:4px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;background:var(--tx)}
+.track b{position:absolute;top:0;bottom:0;background:#253650}
+.axis{position:relative;height:16px;margin-left:calc(min(220px,max(150px,25%)) + 8px);margin-right:68px;font-size:10.5px;color:var(--mut)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.coin{margin-top:10px;font-size:13px}
+.coin li{margin:3px 0}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:2px 16px 22px}
+a{color:var(--teal)}
+@media (max-width:760px){.top{padding:8px 10px;gap:6px}.brand{font-size:17px}.brand img{height:26px}nav{margin-left:0;width:100%}
+  nav a{font-size:12.5px;padding:5px 8px}.jw{grid-template-columns:1fr}.hm{grid-template-columns:30px repeat(24,1fr);gap:1px}.hm div{height:16px}
+  .hm .h{font-size:8px}.tl{grid-template-columns:110px 1fr 46px}.axis{margin-left:118px;margin-right:54px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/img/logo.png" alt="ADN Systems"><span>{SRV}</span></a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/obpmap/">OpenBridge Map</a>
+    <a href="/obpmap/insights/" class="on">📊 Insights</a>
+    <a href="/obpmap/live/">🎧 ADN Live</a>
+  </nav>
+</header>
+<main>
+  <div class="card">
+    <h1>ADN Insights <small class="mut" style="font-size:14px;font-weight:500">· {SRV}</small></h1>
+    <div class="note"><span>What really happened on this server: everything below is measured, not simulated.</span> <span id="upd"></span></div>
+  </div>
+
+  <section class="card" id="c-value">
+    <div class="card-h"><h2>Value of each link <small>| last 7 days</small></h2></div>
+    <div class="note"><span>Unique in: calls that reached this server only through this OBP.</span> · <span>Duplicates in: calls that had already arrived through another OBP.</span> · <span>Carried out: forwards the OBP accepted.</span> · <span>Refused: forwards quenched by BCSQ.</span></div>
+    <div class="scroll" id="value"></div>
+    <div class="note" style="margin-top:10px"><span class="badge b-ess">essential</span> <span>brings in or carries out at least 10 % of the useful traffic</span> · <span class="badge b-red">redundant</span> <span>less than 20 % of its traffic is useful</span> · <span class="badge b-use">useful</span> <span>everything in between</span></div>
+  </section>
+
+  <section class="card" id="c-rhythm">
+    <div class="card-h"><h2>Rhythm of the network <small>| calls per hour of the week</small></h2>
+      <div class="ctl"><select id="rtg"></select></div></div>
+    <div class="note" id="rnote"></div>
+    <div class="hm" id="heat"></div>
+    <div class="legend"><span>less</span><i style="background:#13243b"></i><i style="background:#155e63"></i><i style="background:#14a38f"></i><i style="background:#2dd4bf"></i><i style="background:#f5b041"></i><span>more</span></div>
+  </section>
+
+  <section class="card" id="c-journey">
+    <div class="card-h"><h2>Journey of a talkgroup <small>| where its calls came from and where they went, last 7 days</small></h2>
+      <div class="ctl"><select id="jtg"></select></div></div>
+    <div class="jw"><div><div class="note">From</div><div class="jl" id="jfrom"></div></div><div><div class="note">Forwarded to</div><div class="jl" id="jto"></div></div></div>
+    <div class="note" style="margin-top:12px">Most active operators</div><div class="ops" id="jops"></div>
+  </section>
+
+  <section class="card" id="c-time">
+    <div class="card-h"><h2>Link timeline <small>| 7 days, all OBP links on one time line</small></h2></div>
+    <div class="note"><span>Red = link down.</span> <span>When several links go down at the same time, the cause is usually this server or its network, not the partners.</span></div>
+    <div id="tl"></div>
+    <div class="coin" id="coin"></div>
+  </section>
+
+  <section class="card" id="c-fed">
+    <div class="card-h"><h2>ADN servers using adn-obpmap <small>| shared by each sysop, opt-in</small></h2></div>
+    <div class="scroll" id="fed"></div>
+    <div class="note" id="fednote"></div>
+  </section>
+</main>
+<footer>{FOOTER}</footer>
+<script src="/obpmap/config.js?v=1"></script>
+<script src="/obpmap/common.js?v=1"></script>
+<script>
+(function(){
+const CFG=window.OBPMAP_CONFIG, $=id=>document.getElementById(id);
+const T=s=>window.tt?tt(s):s;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MCC={'202':'gr','204':'nl','206':'be','208':'fr','214':'es','222':'it','228':'ch','232':'at','234':'gb','262':'de','268':'pt','284':'bg','286':'tr',
+ '302':'ca','310':'us','311':'us','312':'us','313':'us','314':'us','315':'us','316':'us','334':'mx','370':'do','505':'au','520':'th','604':'ma','704':'gt',
+ '706':'sv','708':'hn','710':'ni','714':'pa','716':'pe','732':'co','734':'ve','712':'cr','722':'ar','724':'br','730':'cl','748':'uy','248':'ee','260':'pl','220':'rs','255':'ua','460':'cn'};
+const LOCS=CFG.locations||{};
+const ccOf=nid=>{const l=LOCS[nid]; if(l) return l[0]; return MCC[String(nid||'').slice(0,3)]||'un';};
+const flag=cc=>cc&&cc!=='un'?'<img class="fl" src="https://flagcdn.com/w40/'+cc+'.png" alt="">':'<span class="fl" style="display:inline-block;background:#253650"></span>';
+const LG=(document.cookie.match(/(?:^|;\s*)language=([^;]*)/)||[])[1]||CFG.locale;
+const fmtD=ts=>new Date(ts*1000).toLocaleString(LG,{timeZone:CFG.timeZone,weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const fmtDay=ts=>new Date(ts*1000).toLocaleDateString(LG,{timeZone:CFG.timeZone,weekday:'short'});
+const dur=s=>{s=Math.max(0,Math.round(s));if(s<3600)return Math.max(1,Math.round(s/60))+' min';if(s<86400)return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min';return Math.floor(s/86400)+' d '+Math.floor(s%86400/3600)+' h';};
+let D=null;
+
+function obpLabel(name){
+  if(name==='LOCAL') return {cc:ccOf(CFG.homeNetworkId)||CFG.cc,html:flag(CFG.cc)+esc(CFG.serverName)+' · '+esc(T('local users'))};
+  const o=(D.obps||{})[name]||{}, cc=ccOf(o.nid), cn=ctry(cc,name.replace(/^OBP-/,''));
+  return {cc,html:flag(cc)+esc(cn)+' <span class="mut">'+esc(o.nid||'')+'</span>'};
+}
+
+/* 1 ---------- value of each link */
+function drawValue(){
+  const L=D.link||{}, names=Object.keys(L);
+  if(!names.length){$('value').innerHTML='<div class="mut">'+esc(T('waiting for data…'))+'</div>';return;}
+  let usefulAll=0; const rows=names.map(n=>{const [rx,dup,ok,q]=L[n], uni=Math.max(0,rx-dup), useful=uni+ok, waste=dup+q;
+    usefulAll+=useful; return {n,rx,dup,uni,ok,q,useful,waste,eff:useful+waste?useful/(useful+waste):null};});
+  rows.sort((a,b)=>b.useful-a.useful);
+  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Unique in'))+'</th><th class="r">'+esc(T('Duplicates in'))+'</th><th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th></th></tr>';
+  for(const r of rows){
+    const share=usefulAll?r.useful/usefulAll:0;
+    let b; if(r.eff===null) b='<span class="badge b-new">'+esc(T('no traffic'))+'</span>';
+    else if(share>=.10) b='<span class="badge b-ess">'+esc(T('essential'))+'</span>';
+    else if(r.eff<.20) b='<span class="badge b-red">'+esc(T('redundant'))+'</span>';
+    else b='<span class="badge b-use">'+esc(T('useful'))+'</span>';
+    const pc=r.eff===null?'':Math.round(100*r.eff)+' %', up=(D.up7||{})[r.n];
+    h+='<tr><td>'+obpLabel(r.n).html+'</td><td class="r rx">'+r.uni+'</td><td class="r q">'+r.dup+'</td><td class="r tx">'+r.ok+'</td><td class="r q">'+r.q+'</td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1">'+(r.eff===null?'':'<i style="width:'+(100*r.eff)+'%;background:var(--teal)"></i>')+'</div><span style="min-width:38px;text-align:right">'+pc+'</span></div></td>'+
+      '<td class="r">'+(up==null?'–':up+' %')+'</td><td>'+b+'</td></tr>';
+  }
+  $('value').innerHTML=h+'</table>';
+}
+
+/* 2 ---------- rhythm heatmap (data in UTC, shown in the page time zone) */
+function tzShift(){ // hours to add to UTC to get the page time zone, now
+  const d=new Date(), p=new Intl.DateTimeFormat('en-GB',{timeZone:CFG.timeZone,hour:'2-digit',hour12:false,weekday:'short'}).formatToParts(d);
+  const lh=+p.find(x=>x.type==='hour').value%24; let diff=lh-d.getUTCHours(); if(diff>12)diff-=24; if(diff<-12)diff+=24; return diff;}
+function drawRhythm(){
+  const R=D.rhythm; if(!R){$('heat').innerHTML='';return;}
+  const key=$('rtg').value||'all', arr=key==='all'?R.all:(R.tg[key]||new Array(168).fill(0));
+  const weeks=Math.max(1,(Date.now()/1000-R.since)/604800), sh=tzShift(), loc=new Array(168).fill(0);
+  arr.forEach((v,i)=>{loc[((i+sh)%168+168)%168]+=v/weeks;});
+  const max=Math.max(...loc,0.0001), col=v=>{const x=v/max; if(!v)return '#0f1d31'; return x<.2?'#13243b':x<.45?'#155e63':x<.7?'#14a38f':x<.9?'#2dd4bf':'#f5b041';};
+  const days=[...Array(7)].map((_,i)=>new Date(Date.UTC(2024,0,1+i)).toLocaleDateString(LG,{weekday:'short',timeZone:'UTC'}));
+  let h='<div></div>'; for(let hh=0;hh<24;hh++) h+='<div class="h">'+(hh%3?'':String(hh).padStart(2,'0'))+'</div>';
+  let best=0,bi=0; loc.forEach((v,i)=>{if(v>best){best=v;bi=i;}});
+  for(let d=0;d<7;d++){h+='<div class="l">'+esc(days[d])+'</div>';
+    for(let hh=0;hh<24;hh++){const v=loc[d*24+hh]; h+='<div style="background:'+col(v)+'" title="'+esc(days[d]+' '+String(hh).padStart(2,'0')+':00 · '+v.toFixed(1)+' '+T('calls per hour (average)'))+'"></div>';}}
+  $('heat').innerHTML=h;
+  $('rnote').textContent=T('Average over')+' '+weeks.toFixed(1)+' '+T('weeks')+' · '+T('busiest hour')+': '+days[Math.floor(bi/24)]+' '+String(bi%24).padStart(2,'0')+':00 ('+best.toFixed(1)+' '+T('calls')+')';
+}
+
+/* 3 ---------- journey of a talkgroup */
+function bars(map,cls){
+  const e=Object.entries(map).sort((a,b)=>b[1]-a[1]), m=e.length?e[0][1]:1;
+  return e.map(([k,v])=>'<div class="jr"><div>'+(k===''?'<span class="mut">'+esc(T('not forwarded'))+'</span>':obpLabel(k).html)+'</div><div class="bar"><i style="width:'+(100*v/m)+'%;background:var(--'+cls+')"></i></div><div class="r" style="text-align:right">'+v+'</div></div>').join('')||'<div class="mut">–</div>';
+}
+function drawJourney(){
+  const g=$('jtg').value, J=(D.journeys||{})[g]; if(!J){$('jfrom').innerHTML=$('jto').innerHTML=$('jops').innerHTML='';return;}
+  const from={}, to={};
+  for(const k in J.e){const n=J.e[k];
+    if(k[0]==='#'){from[k.slice(1)]=(from[k.slice(1)]||0)+n;continue;}      // one per call
+    const b=k.split('>')[1]; to[b]=(to[b]||0)+n;}                          // one per forward
+  $('jfrom').innerHTML=bars(from,'rx'); $('jto').innerHTML=bars(to,'tx');
+  $('jops').innerHTML=(J.ops||[]).map(([c,n])=>'<span>'+esc(c)+' · '+n+'</span>').join('')||'<span class="mut">–</span>';
+}
+
+/* 4 ---------- link timeline with outages that happened together */
+function drawTimeline(){
+  const now=Date.now()/1000, t0=now-7*86400, names=Object.keys(D.obps||{}).sort(), out=D.out||[], hs=D.hsince||t0;
+  const X=t=>Math.max(0,Math.min(100,100*(t-t0)/(now-t0)));
+  let ax='<div class="axis">'; for(let i=0;i<7;i++){const t=t0+(i+.5)*86400; ax+='<span style="left:'+(100*(i+.5)/7)+'%" title="'+esc(fmtD(t))+'">'+esc(fmtDay(t))+'</span>';} ax+='</div>';
+  let h='';
+  for(const n of names){
+    let segs=hs>t0?'<b style="left:0;width:'+X(hs)+'%"></b>':'';
+    for(const [o,a,b] of out){ if(o!==n) continue; const s=Math.max(a,t0), e=b||now; if(e<t0) continue;
+      segs+='<i style="left:'+X(s)+'%;width:'+Math.max(.25,X(e)-X(s))+'%" title="'+esc(fmtD(a)+' · '+dur(e-a))+'"></i>';}
+    const up=(D.up7||{})[n];
+    h+='<div class="tl"><div>'+obpLabel(n).html+'</div><div class="track">'+segs+'</div><div class="r" style="text-align:right">'+(up==null?'–':up+' %')+'</div></div>';
+  }
+  $('tl').innerHTML=(names.length?ax+h:'<div class="mut">'+esc(T('waiting for data…'))+'</div>');
+  // outages that overlap in time across two or more links
+  const ev=out.filter(x=>(x[2]||now)>=t0).map(x=>({o:x[0],a:x[1],b:x[2]||now})).sort((p,q)=>p.a-q.a), groups=[];
+  for(const e of ev){const g=groups.find(g=>e.a<=g.b+60&&e.b>=g.a-60); if(g){g.a=Math.min(g.a,e.a);g.b=Math.max(g.b,e.b);g.o.add(e.o);} else groups.push({a:e.a,b:e.b,o:new Set([e.o])});}
+  const multi=groups.filter(g=>g.o.size>=2);
+  $('coin').innerHTML=multi.length?'<div class="am">⚠ '+esc(T('Outages at the same time on several links'))+':</div><ul>'+
+    multi.map(g=>'<li>'+esc(fmtD(g.a))+' · '+dur(g.b-g.a)+' · '+[...g.o].map(o=>obpLabel(o).html).join(', ')+'</li>').join('')+'</ul>'
+    :'<div class="mut">✓ '+esc(T('No outages at the same time on several links in the last 7 days.'))+'</div>';
+}
+
+/* 5 ---------- servers that share their data (data/fed/, fetched by netfetch.sh when federation.on exists) */
+function drawFed(){
+  fetch('../data/fed/servers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(list=>{
+    if(!list||!list.length){$('fed').innerHTML='';$('fednote').innerHTML=esc(T('This server does not show the shared overview yet. To take part, see the README (section "Insights").'));return;}
+    return Promise.all(list.map(s=>fetch('../data/fed/'+encodeURIComponent(s.id)+'.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null))).then(all=>{
+      const now=Date.now()/1000;
+      const rows=list.map((s,i)=>({s,d:all[i]})).sort((a,b)=>((b.d&&b.d.summary.calls24)||0)-((a.d&&a.d.summary.calls24)||0));
+      let h='<table><tr><th>'+esc(T('Server'))+'</th><th class="r">'+esc(T('calls 24 h'))+'</th><th class="r">'+esc(T('operators 24 h'))+'</th><th class="r">OBP</th><th class="r">'+esc(T('Uptime'))+' 7 d</th><th class="r">BCSQ 7 d</th><th>'+esc(T('Top TG 24 h'))+'</th><th class="r">'+esc(T('updated'))+'</th></tr>';
+      for(const {s,d} of rows){
+        const m=d&&d.summary, old=!d||now-d.updated>1800, tg=m&&m.top_tg24;
+        h+='<tr><td>'+flag(s.cc||'un')+'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.name||s.id)+'</a></td>'+
+          (m?'<td class="r">'+m.calls24+'</td><td class="r">'+m.ops24+'</td><td class="r">'+m.obp_up+'/'+m.obp_total+'</td><td class="r">'+(m.uptime7==null?'–':m.uptime7+' %')+'</td><td class="r q">'+(m.bcsq7==null?'–':m.bcsq7+' %')+'</td><td>'+(tg?esc(tg)+' <span class="mut">'+esc((d.tgn||{})[tg]||'')+'</span>':'–')+'</td>'
+            :'<td colspan="6" class="mut">'+esc(T('no data'))+'</td>')+
+          '<td class="r '+(old?'am':'mut')+'">'+(d?esc(dur(now-d.updated)):'–')+'</td></tr>';
+      }
+      $('fed').innerHTML=h+'</table>';
+      $('fednote').textContent=T('Each server publishes its own measurements; nobody polls the others’ dashboards.')+' '+T('To join, see the README (section "Insights").');
+    });
+  }).catch(()=>{});
+}
+
+function fillSelects(){
+  const R=D.rhythm||{tg:{}}, tgn=D.tgn||{}, cur=$('rtg').value, cj=$('jtg').value;
+  $('rtg').innerHTML='<option value="all">'+esc(T('All talkgroups'))+'</option>'+Object.keys(R.tg).map(g=>'<option value="'+esc(g)+'">TG '+esc(g)+(tgn[g]?' · '+esc(tgn[g]):'')+'</option>').join('');
+  $('jtg').innerHTML=Object.keys(D.journeys||{}).map(g=>'<option value="'+esc(g)+'">TG '+esc(g)+(tgn[g]?' · '+esc(tgn[g]):'')+'</option>').join('');
+  if(cur) $('rtg').value=cur; if(cj&&(D.journeys||{})[cj]) $('jtg').value=cj;
+}
+function load(){
+  fetch('../data/insights.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d){$('upd').textContent=T('History not available yet (recorder not running).');return;}
+    D=d; fillSelects(); drawValue(); drawRhythm(); drawJourney(); drawTimeline();
+    $('upd').textContent='· '+T('updated')+' '+new Date(d.updated*1000).toLocaleTimeString(CFG.locale,{timeZone:CFG.timeZone,hour:'2-digit',minute:'2-digit',hour12:false});
+  }).catch(()=>{});
+}
+$('rtg').onchange=drawRhythm; $('jtg').onchange=drawJourney;
+load(); drawFed(); setInterval(load,60000); setInterval(drawFed,300000);
+})();
+</script>
+<script src="/obpmap/i18n.js?v=1"></script>
+</body>
+</html>

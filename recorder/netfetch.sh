@@ -15,3 +15,27 @@ grep -vE '^\s*(#|$)' "$LIST" | while read -r id url; do
   fi
   rm -f "$D/$id.tmp"
 done
+
+# Shared overview on the Insights page (opt-in): only if the file federation.on exists.
+# Every 10 minutes: the list of servers that take part (servers.json on GitHub), then the
+# small insights.json each of them publishes. Nobody polls dashboards: each server shares its own file.
+if [ -f "$BASE/federation.on" ] && [ $(( $(date +%s) / 60 % 10 )) -eq 0 -o ! -f "$BASE/data/fed/servers.json" ]; then
+  F="$BASE/data/fed"; mkdir -p "$F"
+  REG=${OBP_REGISTRY:-https://raw.githubusercontent.com/hb9tvw/adn-obpmap/main/servers.json}
+  if curl -sf --max-time 25 "$REG" -o "$F/servers.tmp" && head -c 1 "$F/servers.tmp" | grep -q '\['; then
+    mv "$F/servers.tmp" "$F/servers.json"
+  fi
+  rm -f "$F/servers.tmp"
+  python3 -c '
+import json, sys
+for s in json.load(open(sys.argv[1])):
+    i, u = str(s.get("id", "")), str(s.get("url", ""))
+    if i.isalnum() and u.startswith(("https://", "http://")):
+        print(i, u.rstrip("/") + "/data/insights.json")
+' "$F/servers.json" 2>/dev/null | while read -r id url; do
+    if curl -sf --max-time 20 "$url" -o "$F/$id.tmp" && head -c 1 "$F/$id.tmp" | grep -q '{'; then
+      mv "$F/$id.tmp" "$F/$id.json"
+    fi
+    rm -f "$F/$id.tmp"
+  done
+fi
