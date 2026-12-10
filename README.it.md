@@ -285,7 +285,7 @@ Le impostazioni sono in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WS_PORT`: porta di ADN Monitor;
 - `OBP_ALERT_LANG`: `en` o `it`;
 - `OBP_WEEKLY`: `0` disattiva il riepilogo settimanale su Telegram;
-- `OBP_NET_TGS`: talkgroup di cui annunciare su Telegram l'inizio del net (es. `22261,91`);
+- `OBP_NET_TGS`: avvisi di inizio net su Telegram: `auto` (di serie, i net del calendario), un elenco di talkgroup, o entrambi (`auto,22261`); vuoto = spento;
 - `OBP_SMART_ALERTS`: `0` disattiva gli avvisi di silenzio, BCSQ e net;
 - `OBPMAP_DIR`: cartella di installazione.
 
@@ -327,7 +327,7 @@ Se il file non c'è, non viene inviato nessun avviso.
 **Avvisi intelligenti.** Oltre agli scollegamenti, il registratore segnala anche:
 - un **silenzio insolito**: nessuna chiamata nell'ultima ora mentre a quell'ora di solito c'è traffico (dopo 3 settimane di dati), e quando il traffico riprende;
 - un collegamento la cui **quota BCSQ cambia all'improvviso** (40 punti o più nelle ultime 6 ore rispetto alla settimana prima): di solito un cambio di instradamento da qualche parte nella rete;
-- l'**inizio di un net** sui talkgroup che scegli: `Environment=OBP_NET_TGS=22261,91` (un avviso quando una chiamata parte dopo almeno 30 minuti di silenzio su quel talkgroup).
+- l'**inizio di un net**: di serie per i net del **calendario dei net**, alla loro ora abituale (`OBP_NET_TGS=auto`). Puoi anche aggiungere talkgroup a mano, `Environment=OBP_NET_TGS=auto,22261` (un avviso quando una chiamata parte dopo almeno 30 minuti di silenzio su quel talkgroup), oppure disattivarlo con `OBP_NET_TGS=`.
 
 `Environment=OBP_SMART_ALERTS=0` disattiva gli avvisi di silenzio, BCSQ e net.
 

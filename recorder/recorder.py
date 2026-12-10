@@ -374,7 +374,9 @@ def ics(found, now):
 
 
 # ---------------- smart alerts (Telegram) ----------------
-NET_TGS = {t.strip() for t in os.environ.get('OBP_NET_TGS', '').split(',') if t.strip()}
+# 'auto' (default) = the nets of the net calendar, at their usual hour; or a list of talkgroups; '' = off
+NET_TGS = {t.strip() for t in os.environ.get('OBP_NET_TGS', 'auto').split(',') if t.strip()}
+NETS_NOW = []                  # nets of the calendar, refreshed every minute by insights()
 SMART = os.environ.get('OBP_SMART_ALERTS', '1') != '0'
 STXT = {'en': ('Unusual silence: no calls in the last hour, while this hour usually has about %s.',
                'Traffic is back after the silence.',
@@ -390,12 +392,20 @@ STXT = {'en': ('Unusual silence: no calls in the last hour, while this hour usua
 SM = {'silent': False, 'bcsq': {}, 'tg': {}}
 
 
+def in_net(tg, now):
+    """True when a net of the calendar on this talkgroup is due now (from 15 min before to its end)."""
+    g = time.gmtime(now + 900)
+    cell = g.tm_wday * 24 + g.tm_hour
+    return any(x['tg'] == tg and 0 <= (cell - x['cell']) % 168 < x['hours'] for x in NETS_NOW)
+
+
 def new_call(tg, call, now):
-    """A call starts: Telegram notice when a net begins on one of the chosen talkgroups (OBP_NET_TGS)."""
+    """A call starts: Telegram notice when a net begins (calendar nets with 'auto', or the chosen talkgroups)."""
     tg = str(tg)
     last = SM['tg'].get(tg, 0)
     SM['tg'][tg] = now
-    if SMART and STXT and tg in NET_TGS and now - last > 1800:
+    wanted = tg in NET_TGS or ('auto' in NET_TGS and in_net(tg, now))
+    if SMART and STXT and wanted and now - last > 1800:
         name = S.tgn.get(tg, '')
         telegram('\U0001F4E2 <b>%s</b> · ' % SERVER_NAME + STXT[3] % (tg, (' ' + name) if name else '', call))
 
@@ -510,6 +520,7 @@ def insights(now):
         ver = ''
     up = sum(1 for o in H.obps.values() if o.get('up'))
     found = nets(now)
+    NETS_NOW[:] = found
     ics(found, now)
     n1 = sum(n for k, v in S.b.items() if k >= now - 3600 for n, sec in v['t'].values())
     months = {}

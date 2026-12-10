@@ -285,7 +285,7 @@ Its settings are in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WS_PORT`: the ADN Monitor port;
 - `OBP_ALERT_LANG`: `en` or `it`;
 - `OBP_WEEKLY`: `0` switches off the weekly Telegram summary;
-- `OBP_NET_TGS`: talkgroups whose net start is announced on Telegram (e.g. `22261,91`);
+- `OBP_NET_TGS`: net start notices on Telegram: `auto` (default, nets of the calendar), a list of talkgroups, or both (`auto,22261`); empty = off;
 - `OBP_SMART_ALERTS`: `0` switches off the silence, BCSQ and net notices;
 - `OBPMAP_DIR`: the installation folder.
 
@@ -327,7 +327,7 @@ If the file is missing, no alerts are sent.
 **Smart alerts.** Besides disconnections, the recorder also tells you about:
 - an **unusual silence**: no calls in the last hour while this hour usually has traffic (after 3 weeks of data), and when traffic is back;
 - a link whose **BCSQ share changes suddenly** (40 points or more in the last 6 hours compared with the week before): usually a routing change somewhere in the network;
-- the **start of a net** on the talkgroups you choose: `Environment=OBP_NET_TGS=22261,91` (a notice when a call starts after at least 30 minutes of quiet on that talkgroup).
+- the **start of a net**: by default for the nets of the **net calendar**, at their usual hour (`OBP_NET_TGS=auto`). You can also list talkgroups yourself, `Environment=OBP_NET_TGS=auto,22261` (a notice when a call starts after at least 30 minutes of quiet on that talkgroup), or switch it off with `OBP_NET_TGS=`.
 
 `Environment=OBP_SMART_ALERTS=0` switches off the silence, BCSQ and net notices.
 

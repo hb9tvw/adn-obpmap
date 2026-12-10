@@ -3,7 +3,8 @@
 ## 1.5.0 – 2026-12-10
 
 - **Net calendar** on the Insights page: weekly nets found automatically, shown in your time zone, downloadable as a calendar file (`data/nets.ics`)
-- **Smart Telegram alerts**: unusual silence (and back), sudden change of a link's BCSQ share, start of a net on chosen talkgroups (`OBP_NET_TGS`); `OBP_SMART_ALERTS=0` switches them off
+- **Smart Telegram alerts**: unusual silence (and back), sudden change of a link's BCSQ share, start of a net (by default the nets of the net calendar at their usual hour, `OBP_NET_TGS=auto`, or chosen talkgroups); `OBP_SMART_ALERTS=0` switches them off
+- Insights: "Received first" instead of "Unique in"; the duplicates column appears only if the Monitor ever shows duplicates
 - **Monthly report**: on the Insights page (13 months, printable) and on Telegram on the 1st of every month
 - **Heartbeat of the shared network**: who is active in the last hour, busiest talkgroups of all participating servers, usual traffic at this hour
 
