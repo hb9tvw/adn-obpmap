@@ -20,6 +20,7 @@ ask()  { # question on stderr (stdout is the answer), answer from the terminal; 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root (sudo ./install.sh)"; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is required"; exit 1; }
 command -v curl >/dev/null || warn "curl not found: needed only for the network card (netfetch)"
+command -v ping >/dev/null || warn "ping not found: needed only for Link quality (apt install iputils-ping)"
 
 if [ "$MODE" = install ]; then
   echo "Tip: the ADN Monitor port is the one your dashboard proxies /ws to (ProxyPass /ws ws://127.0.0.1:<port>/ws)."

@@ -10,7 +10,7 @@ dashboard uses) and keeps 24 h of 30-second activity buckets in
   tops   : talkgroup and operator rankings (1 h / 24 h / 7 days) in tops.json
 Only the Python standard library is used.
 """
-import base64, json, os, signal, socket, struct, sys, threading, time, urllib.parse, urllib.request
+import base64, json, os, re, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request
 
 # All settings come from environment variables (see system/obp-recorder.service).
 BASE = os.environ.get('OBPMAP_DIR', '/opt/obpmap')
@@ -325,6 +325,234 @@ class Monthly:
 MO = Monthly()
 
 
+# ---------------- "where am I heard?": the last calls of every operator and where they went ----------------
+HEARD_DIR = BASE + '/data/heard'          # one small file per first character of the callsign
+HEARD_N = 25                               # calls kept per operator (7 days at most)
+
+
+def hkey(call):
+    c = str(call)[:1].lower()
+    return c if c.isalnum() else '_'
+
+
+class Heard:
+    def __init__(self):
+        self.d, self.dirty = {}, set()
+        try:
+            for f in os.listdir(HEARD_DIR):
+                if f.endswith('.json'):
+                    with open(os.path.join(HEARD_DIR, f), encoding='utf-8') as fh:
+                        self.d[f[:-5]] = json.load(fh)
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('heard unreadable, starting fresh:', e)
+
+    def add(self, ts, call, tg, src, dests, secs):
+        if not call or call == '?':
+            return
+        k = hkey(call)
+        e = self.d.setdefault(k, {}).setdefault(str(call), [])
+        e.insert(0, [int(ts), str(tg), src, sorted(dests), round(secs)])
+        e.sort(key=lambda x: -x[0])
+        del e[HEARD_N:]
+        self.dirty.add(k)
+
+    def save(self, now):
+        cut = now - 7 * 86400
+        os.makedirs(HEARD_DIR, exist_ok=True)
+        for k in list(self.dirty):
+            part = self.d.get(k, {})
+            for c in list(part):
+                part[c] = [x for x in part[c] if x[0] >= cut]
+                if not part[c]:
+                    del part[c]
+            out = {c: {'n': S.csn.get(c, ''), 'c': v} for c, v in part.items()}
+            path = os.path.join(HEARD_DIR, k + '.json')
+            with open(path + '.tmp', 'w', encoding='utf-8') as fh:
+                json.dump(out, fh, separators=(',', ':'))
+            os.replace(path + '.tmp', path)
+        self.dirty.clear()
+
+
+HE = Heard()
+for _k, _v in list(HE.d.items()):          # files hold {call: {'n': name, 'c': calls}}: keep only the calls in memory
+    HE.d[_k] = {c: (x['c'] if isinstance(x, dict) else x) for c, x in _v.items()}
+
+
+# ---------------- link quality: ping every OBP partner ----------------
+QUALITY = BASE + '/data/quality.json'
+QSTEP = 600                                  # one measurement every 10 minutes, 7 days kept
+PING = os.environ.get('OBP_PING', '1') != '0'
+IPS = {}                                     # obp -> address of the partner (from the Monitor, if it tells)
+
+
+class Quality:
+    def __init__(self):
+        self.d = {}                          # obp -> [[t, rtt ms or None, loss %], ...]
+        self.alert = {}
+        try:
+            with open(QUALITY, encoding='utf-8') as fh:
+                self.d = json.load(fh).get('q', {})
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('quality unreadable, starting fresh:', e)
+
+    def measure(self, name, ip):
+        try:
+            r = subprocess.run(['ping', '-n', '-q', '-c', '5', '-i', '0.5', '-W', '2', ip],
+                               capture_output=True, text=True, timeout=20)
+            out = r.stdout
+        except Exception:
+            return
+        m = re.search(r'([\d.]+)% packet loss', out)
+        loss = float(m.group(1)) if m else 100.0
+        m = re.search(r'= [\d.]+/([\d.]+)/', out)
+        rtt = round(float(m.group(1)), 1) if m else None
+        self.d.setdefault(name, []).append([int(time.time()), rtt, round(loss)])
+        self.check(name)
+
+    def check(self, name):
+        """Telegram notice when a link stays bad for 30 minutes (3 measurements), and when it is good again."""
+        v = self.d.get(name, [])
+        if len(v) < 12 or not QTXT or not os.path.exists(TG_CONF):
+            return
+        good = sorted(x[1] for x in v[:-3] if x[1] is not None)
+        base = good[len(good) // 2] if good else None
+        last = v[-3:]
+        bad = all(x[2] >= 20 or (base and x[1] and x[1] > max(3 * base, base + 80)) for x in last)
+        ok = all(x[2] < 5 and (not base or (x[1] and x[1] < 2 * base)) for x in last)
+        nm = name.replace('OBP-', '')
+        if bad and not self.alert.get(name):
+            self.alert[name] = True
+            telegram('\U0001F422 <b>%s</b> · ' % SERVER_NAME + QTXT[0] % (nm, last[-1][1] or 0, last[-1][2], base or 0))
+        elif ok and self.alert.get(name):
+            self.alert[name] = False
+            telegram('✅ <b>%s</b> · ' % SERVER_NAME + QTXT[1] % nm)
+
+    def run(self):
+        while True:
+            t0 = time.time()
+            for name, ip in list(IPS.items()):
+                if PING and ip:
+                    self.measure(name, ip)
+            cut = time.time() - 7 * 86400
+            for k in list(self.d):
+                self.d[k] = [x for x in self.d[k] if x[0] >= cut]
+            try:
+                with open(QUALITY + '.tmp', 'w', encoding='utf-8') as fh:
+                    json.dump({'v': 1, 'step': QSTEP, 'q': self.d}, fh, separators=(',', ':'))
+                os.replace(QUALITY + '.tmp', QUALITY)
+            except Exception as e:
+                log('quality save error:', e)
+            time.sleep(max(30, QSTEP - (time.time() - t0)))
+
+
+QTXT = {'en': ('%s is slow or losing packets: %s ms, %s %% lost (usually %s ms).', '%s is fine again.'),
+        'it': ('%s è lento o perde pacchetti: %s ms, %s %% persi (di solito %s ms).', '%s funziona di nuovo bene.')}.get(ALERT_LANG)
+Q = Quality()
+
+
+def obp_address(info):
+    """The partner's address, if the Monitor sends it (field names differ between versions)."""
+    for k in ('TARGET_IP', 'IP', 'ip', 'TARGET_HOST', 'target_ip'):
+        v = info.get(k)
+        if isinstance(v, str) and v and v not in ('0.0.0.0', '127.0.0.1'):
+            return v
+    v = info.get('TARGET_SOCK') or info.get('target_sock')
+    if isinstance(v, (list, tuple)) and v and isinstance(v[0], str):
+        return v[0]
+    return None
+
+
+# ---------------- diary of the network: links added / removed and what changed afterwards ----------------
+CHANGES = BASE + '/data/changes.json'
+
+
+class Changes:
+    def __init__(self):
+        self.d = None
+        try:
+            with open(CHANGES, encoding='utf-8') as fh:
+                self.d = json.load(fh)
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('changes unreadable, starting fresh:', e)
+
+    def seen(self, names, now):
+        if self.d is None:                   # first start: the links of today are the starting point, no events
+            self.d = {'v': 1, 'since': int(now), 'known': {n: [int(now), int(now)] for n in names}, 'ev': []}
+            return
+        k = self.d['known']
+        for n in names:
+            if n not in k:
+                self.d['ev'].append({'t': int(now), 'obp': n, 'type': 'added', 'nid': (H.obps.get(n) or {}).get('nid'),
+                                     'before': metrics(now - 72 * 3600, now)})
+                k[n] = [int(now), int(now)]
+                log('new OBP link:', n)
+            k[n][1] = int(now)
+        for n, (a, b) in list(k.items()):
+            if n not in names and now - b > 86400:   # gone from the Monitor for a day: removed
+                self.d['ev'].append({'t': b, 'obp': n, 'type': 'removed', 'nid': (H.obps.get(n) or {}).get('nid'),
+                                     'before': metrics(b - 72 * 3600, b)})
+                del k[n]
+                H.obps.pop(n, None)
+                log('OBP link removed:', n)
+
+    def update(self, now):
+        if not self.d:
+            return
+        self.d['ev'] = [e for e in self.d['ev'] if e['t'] >= now - 180 * 86400]
+        for e in self.d['ev']:
+            if not e.get('done'):            # "after" grows until 72 hours have passed, then it stays
+                e['after'] = metrics(e['t'], min(now, e['t'] + 72 * 3600))
+                e['done'] = now >= e['t'] + 72 * 3600
+        with open(CHANGES + '.tmp', 'w', encoding='utf-8') as fh:
+            json.dump(self.d, fh, separators=(',', ':'))
+        os.replace(CHANGES + '.tmp', CHANGES)
+
+
+def metrics(t0, t1):
+    """Calls per hour and BCSQ share between t0 and t1 (None when there are no data for that time)."""
+    n = sum(c for k, v in S.b.items() if t0 <= k < t1 for c, sec in v['t'].values())
+    have = [k for k in S.b if t0 <= k < t1]
+    txc = qc = 0
+    for t, v in H.long.items():
+        if t0 <= t < t1:
+            for x in v['o'].values():
+                txc += x[1]; qc += x[4] if len(x) > 4 else 0
+    hours = max(1e-9, (t1 - t0) / 3600)
+    return {'h': round(hours, 1), 'calls_h': round(n / hours, 1) if have else None,
+            'bcsq': round(100 * qc / (txc + qc)) if txc + qc else None}
+
+
+CH = Changes()
+
+
+def outage_effect(now):
+    """For every OBP: how much the calls of the whole server changed while that link was down (last 7 days).
+    A real-life "what if it was missing": traffic during the outage against the 2 hours before and after."""
+    res = {}
+    for o, a, b in H.out:
+        b = b or now
+        if b < now - 7 * 86400 or b - a < 600 or now - b < 7200 and b != now:
+            continue
+        def rate(t0, t1):
+            ks = [k for k in S.b if t0 <= k < t1]
+            return (sum(c for k in ks for c, sec in S.b[k]['t'].values()) / (len(ks) * SSTEP / 60)) if ks else None
+        during = rate(a, b)
+        around = [x for x in (rate(a - 7200, a), rate(b, b + 7200)) if x is not None]
+        r = res.setdefault(o, {'n': 0, 'min': 0, 'd': 0.0, 'b': 0.0})
+        r['n'] += 1
+        r['min'] += round((b - a) / 60)
+        if during is not None and around:
+            r['d'] += during * (b - a)
+            r['b'] += sum(around) / len(around) * (b - a)
+    return {o: {'n': r['n'], 'min': r['min'], 'chg': round(100 * (r['d'] / r['b'] - 1)) if r['b'] else None} for o, r in res.items()}
+
+
 def nets(now):
     """Nets that repeat every week: same talkgroup, same hour, clearly busier than usual in 3 of the last 5 weeks."""
     cur = week_no(now)
@@ -536,6 +764,8 @@ def insights(now):
            'out': [x for x in H.out if (x[2] or now) >= t7], 'hsince': H.hsince,
            'rhythm': {'since': RH.d['since'], 'all': RH.d['all'], 'tg': {k: rtg[k] for k in rtop}},
            'journeys': journeys, 'nets': found, 'months': months,
+           'outage_effect': outage_effect(now), 'changes': (CH.d or {}).get('ev', [])[-30:],
+           'changes_since': (CH.d or {}).get('since'), 'ping': bool(PING and IPS),
            'weeks': round((now - RH.d['since']) / 604800, 1),
            'tgn': {g: S.tgn[g] for g in set(jt) | set(rtop) | {top24} | {x['tg'] for x in found} | set(tg24) if g in S.tgn},
            'csn': {c: S.csn[c] for m in months.values() for c, n in m['cs'] if c in S.csn},
@@ -674,10 +904,20 @@ def health(name, nid, up, now):
     H.st[name] = [up, int(t0)]
 
 
+FIELDS_LOGGED = []
+CH_LAST = [0.0]
+
+
 def on_state(ob, now):
     for name, info in ob.items():
         info = info or {}
         H.obps[name] = {'nid': info.get('NETWORK_ID'), 'up': bool(info.get('CONNECTED'))}
+        ip = obp_address(info)
+        if ip:
+            IPS[name] = ip
+        elif name not in IPS and not FIELDS_LOGGED:
+            FIELDS_LOGGED.append(1)
+            log('OBP fields from the Monitor (no partner address found):', sorted(info))
         health(name, info.get('NETWORK_ID'), bool(info.get('CONNECTED')), now)
         for sid, s in (info.get('STREAMS') or {}).items():
             d = 'RX' if s and s[0] == 'RX' else 'TX'
@@ -707,6 +947,9 @@ def on_state(ob, now):
             st['last'] = now
     for sid in [x for x, st in live.items() if now - st['last'] > STALE]:
         finish(live.pop(sid))
+    if now - CH_LAST[0] > 60:
+        CH_LAST[0] = now
+        CH.seen(set(ob), now)
 
 
 def finish(st):
@@ -720,6 +963,7 @@ def finish(st):
     journey(st['first'], tg, src, [o for (o, d) in st.get('txok', ())])
     RH.add(st['first'], tg)
     MO.add(st['first'], call, tg, longest)
+    HE.add(st['first'], call, tg, src, [o for (o, d) in st.get('txok', ())], longest)
     for (o, d), (a, b, vis) in st['seen'].items():
         if d == 'TX' and (o, d) not in st.get('txok', ()):   # quenched by BCSQ: not real traffic, kept apart
             H.add(st['first'], o, 4, 1)
@@ -825,6 +1069,8 @@ def run_ws():
             try:
                 RH.save()
                 MO.save()
+                HE.save(now)
+                CH.update(now)
                 insights(now)
                 smart(now)
                 monthly_report(now)
@@ -838,6 +1084,7 @@ def stop(*_):
         S.save()
         RH.save()
         MO.save()
+        HE.save(time.time())
         log('history saved, exiting')
     finally:
         sys.exit(0)
@@ -848,6 +1095,7 @@ if __name__ == '__main__':
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     H.save()
+    threading.Thread(target=Q.run, daemon=True).start()
     while True:
         try:
             run_ws()

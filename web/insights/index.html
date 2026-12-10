@@ -68,11 +68,20 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .btn{display:inline-block;background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.45);color:var(--teal);border-radius:8px;padding:5px 12px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
-.chips span{background:#0b1626;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12.5px}
-.chips span.on{border-color:rgba(60,240,122,.5)}
+.chips>span{background:#0b1626;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12.5px}
+.chips>span.on{border-color:rgba(60,240,122,.5)}
 @media print{.top,nav,select,.btn,footer,#c-value,#c-rhythm,#c-nets,#c-journey,#c-time,#c-fed,.card:first-child{display:none!important}
   body{background:#fff;color:#000}.card{border:0;background:#fff}#c-month{display:block!important}.tile{background:#fff}}
 @media (max-width:760px){.two{grid-template-columns:1fr}}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.search input{background:#0b1626;color:var(--txt);border:1px solid var(--line2);border-radius:8px;padding:7px 12px;font:inherit;font-size:15px;text-transform:uppercase;min-width:180px}
+.hc .to{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.hc{display:grid;grid-template-columns:110px 150px 1fr;gap:8px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(34,52,79,.6)}
+.qrow{display:grid;grid-template-columns:minmax(150px,220px) 1fr 150px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.qrow svg{width:100%;height:34px;display:block;background:#0b1626;border-radius:6px}
+.ev{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid rgba(34,52,79,.6);font-size:13px}
+.up{color:var(--rx)}.down{color:var(--tx)}
+@media (max-width:760px){.hc{grid-template-columns:1fr 1fr}.hc .to{grid-column:1/3}.qrow{grid-template-columns:1fr}.ev{grid-template-columns:1fr}}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:2px 16px 22px}
 a{color:var(--teal)}
 @media (max-width:760px){.top{padding:8px 10px;gap:6px}.brand{font-size:17px}.brand img{height:26px}nav{margin-left:0;width:100%}
@@ -96,11 +105,23 @@ a{color:var(--teal)}
     <div class="note"><span>What really happened on this server: everything below is measured, not simulated.</span> <span id="upd"></span></div>
   </div>
 
+  <section class="card" id="c-heard">
+    <div class="card-h"><h2>Where am I heard? <small>| your calls through {SRV} and where they were forwarded, last 7 days</small></h2></div>
+    <form class="search" id="hform"><input id="hcall" placeholder="CALLSIGN" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Search</button></form>
+    <div id="heard"></div>
+  </section>
+
   <section class="card" id="c-value">
     <div class="card-h"><h2>Value of each link <small>| last 7 days</small></h2></div>
     <div class="note"><span>Received first: calls that reached this server first through this OBP (later copies over other OBPs are refused by this server and do not count).</span> · <span id="dupnote">Duplicates in: calls that had already arrived through another OBP. ·</span> <span>Carried out: forwards the OBP accepted.</span> · <span>Refused: forwards quenched by BCSQ.</span></div>
     <div class="scroll" id="value"></div>
     <div class="note" style="margin-top:10px"><span class="badge b-ess">essential</span> <span>brings in or carries out at least 10 % of the useful traffic</span> · <span class="badge b-red">redundant</span> <span>less than 20 % of its traffic is useful</span> · <span class="badge b-use">useful</span> <span>everything in between</span></div>
+  </section>
+
+  <section class="card" id="c-quality">
+    <div class="card-h"><h2>Link quality <small>| ping to every OBP partner every 10 minutes, 7 days</small></h2></div>
+    <div class="note"><span>Line = round-trip time (ms), red marks = lost packets.</span> <span>A link can be up and still be slow: then calls stutter or break.</span></div>
+    <div id="quality"></div>
   </section>
 
   <section class="card" id="c-rhythm">
@@ -130,6 +151,12 @@ a{color:var(--teal)}
     <div class="note"><span>Red = link down.</span> <span>When several links go down at the same time, the cause is usually this server or its network, not the partners.</span></div>
     <div id="tl"></div>
     <div class="coin" id="coin"></div>
+  </section>
+
+  <section class="card" id="c-diary">
+    <div class="card-h"><h2>Network diary <small>| OBP links added or removed, and what changed afterwards</small></h2></div>
+    <div class="note"><span>Before = the 3 days before the change, after = the 3 days after it (calls per hour of the whole server and BCSQ share).</span> <span id="dsince"></span></div>
+    <div id="diary"></div>
   </section>
 
   <section class="card" id="c-month">
@@ -179,7 +206,7 @@ function drawValue(){
     usefulAll+=useful; return {n,rx,dup,uni,ok,q,useful,waste,eff:useful+waste?useful/(useful+waste):null};});
   rows.sort((a,b)=>b.useful-a.useful);
   const hasDup=rows.some(r=>r.dup>0); $('dupnote').style.display=hasDup?'':'none';   // the Monitor may never show duplicates: then hide the column
-  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Received first'))+'</th>'+(hasDup?'<th class="r">'+esc(T('Duplicates in'))+'</th>':'')+'<th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th></th></tr>';
+  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Received first'))+'</th>'+(hasDup?'<th class="r">'+esc(T('Duplicates in'))+'</th>':'')+'<th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th class="r" title="'+esc(T('Calls of the whole server while this link was down, compared with the 2 hours before and after'))+'">'+esc(T('When it was down'))+'</th><th></th></tr>';
   for(const r of rows){
     const share=usefulAll?r.useful/usefulAll:0;
     let b; if(r.eff===null) b='<span class="badge b-new">'+esc(T('no traffic'))+'</span>';
@@ -189,9 +216,66 @@ function drawValue(){
     const pc=r.eff===null?'':Math.round(100*r.eff)+' %', up=(D.up7||{})[r.n];
     h+='<tr><td>'+obpLabel(r.n).html+'</td><td class="r rx">'+r.uni+'</td>'+(hasDup?'<td class="r q">'+r.dup+'</td>':'')+'<td class="r tx">'+r.ok+'</td><td class="r q">'+r.q+'</td>'+
       '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1">'+(r.eff===null?'':'<i style="width:'+(100*r.eff)+'%;background:var(--teal)"></i>')+'</div><span style="min-width:38px;text-align:right">'+pc+'</span></div></td>'+
-      '<td class="r">'+(up==null?'–':up+' %')+'</td><td>'+b+'</td></tr>';
+      '<td class="r">'+(up==null?'–':up+' %')+'</td><td class="r">'+effect(r.n)+'</td><td>'+b+'</td></tr>';
   }
   $('value').innerHTML=h+'</table>';
+}
+
+function effect(n){ const e=(D.outage_effect||{})[n]; if(!e) return '<span class="mut">'+esc(T('not down'))+'</span>';
+  const c=e.chg==null?'':'<b class="'+(e.chg<=-10?'down':'')+'">'+(e.chg>0?'+':'')+e.chg+' %</b> · ';
+  return c+'<span class="mut">'+e.n+'× '+dur(e.min*60)+'</span>'; }
+
+/* 0 ---------- where am I heard? */
+let HEARD_SHOW=8;
+function heard(call){
+  call=String(call||'').trim().toUpperCase(); if(!call){$('heard').innerHTML='';return;}
+  history.replaceState(null,'','?call='+encodeURIComponent(call));
+  const k=/[a-z0-9]/i.test(call[0])?call[0].toLowerCase():'_';
+  fetch('../data/heard/'+k+'.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(F=>{
+    const e=F[call]; if(!e||!e.c.length){$('heard').innerHTML='<div class="mut">'+esc(T('No calls of this callsign through this server in the last 7 days.'))+'</div>';return;}
+    const tgn=(D&&D.tgn)||{}, all=new Set(), calls=e.c.slice().sort((a,b)=>b[0]-a[0]);
+    calls.forEach(x=>x[3].forEach(o=>all.add(o)));
+    const rows=calls.slice(0,HEARD_SHOW).map(([t,tg,src,to,sec])=>{ to.forEach(o=>all.add(o));
+      const fl=to.map(o=>'<span>'+obpLabel(o).html+'</span>').join('');
+      return '<div class="hc"><div>'+esc(fmtD(t))+'</div><div><b>TG '+esc(tg)+'</b> <span class="mut">'+esc(tgn[tg]||'')+'</span><br><span class="mut">'+esc(T('from'))+'</span> '+obpLabel(src).html+'</div><div class="to">'+(to.length?'<span>→</span>'+fl:'<span class="mut">'+esc(T('not forwarded'))+'</span>')+'</div></div>';}).join('');
+    const cc=[...new Set([...all].map(o=>obpLabel(o).cc))];
+    $('heard').innerHTML='<div class="note"><b style="color:var(--txt)">'+esc(call)+'</b> '+esc(e.n||'')+' · '+calls.length+' '+esc(T('calls'))+' · '+
+      esc(T('forwarded to'))+' '+all.size+' OBP ('+cc.length+' '+esc(T('countries'))+')</div><div class="chips">'+[...all].map(o=>'<span>'+obpLabel(o).html+'</span>').join('')+'</div>'+rows+
+      (calls.length>HEARD_SHOW?'<div style="margin-top:8px"><button class="btn" id="hmore">'+esc(T('Show all'))+' ('+calls.length+')</button></div>':'');
+    const mb=$('hmore'); if(mb) mb.onclick=()=>{HEARD_SHOW=99; heard(call);};
+  }).catch(()=>{});
+}
+
+/* 1b ---------- link quality (ping) */
+function drawQuality(){
+  fetch('../data/quality.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(Q=>{
+    const q=(Q&&Q.q)||{}, names=Object.keys(q).filter(n=>q[n].length).sort();
+    if(!names.length){$('quality').innerHTML='<div class="mut">'+esc(T(D&&D.ping===false?'No partner address known: the ADN Monitor of this server does not tell the OBP addresses, or ping is switched off.':'waiting for data…'))+'</div>';return;}
+    const now=Date.now()/1000, t0=now-7*86400;
+    $('quality').innerHTML=names.map(n=>{
+      const v=q[n], ok=v.filter(x=>x[1]!=null).map(x=>x[1]).sort((a,b)=>a-b), med=ok.length?ok[Math.floor(ok.length/2)]:null, mx=Math.max(1,ok.length?ok[Math.floor((ok.length-1)*.98)]:1,(med||0)*2);
+      const X=t=>(1000*(t-t0)/(now-t0)).toFixed(1), Y=ms=>(32-Math.min(30,30*ms/mx)).toFixed(1);
+      let path='', lost='';
+      for(const [t,ms,l] of v){ if(t<t0) continue; if(ms!=null) path+=(path?' L':'M')+X(t)+','+Y(ms); if(l>0) lost+='<rect x="'+X(t)+'" y="'+(34-Math.min(34,l/100*34))+'" width="4" height="'+Math.min(34,l/100*34)+'" fill="#f87171" opacity=".8"/>'; }
+      const last=v[v.length-1], loss=Math.round(v.reduce((a,x)=>a+x[2],0)/v.length);
+      return '<div class="qrow"><div>'+obpLabel(n).html+'</div><svg viewBox="0 0 1004 34" preserveAspectRatio="none">'+lost+'<path d="'+path+'" fill="none" stroke="#2dd4bf" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>'+
+        '<div><b>'+(last[1]==null?'–':last[1]+' ms')+'</b> <span class="mut">· '+esc(T('usual'))+' '+(med==null?'–':med+' ms')+'</span><br><span class="'+(loss>=5?'down':'mut')+'">'+loss+' % '+esc(T('lost'))+'</span></div></div>';
+    }).join('');
+  }).catch(()=>{});
+}
+
+/* 4c ---------- network diary */
+function drawDiary(){
+  const E=(D.changes||[]).slice().reverse();
+  $('dsince').textContent=D.changes_since?'· '+T('Watching since')+' '+fmtD(D.changes_since)+'.':'';
+  if(!E.length){$('diary').innerHTML='<div class="mut">'+esc(T('No OBP link added or removed since then.'))+'</div>';return;}
+  const v=(a,b,unit)=>{ if(a==null||b==null) return (a==null?'–':a+unit)+' → '+(b==null?'–':b+unit);
+    const d=Math.round((b-a)*10)/10, pc=unit===' %'?(d>0?'+':'')+d+' pt':(a?(d>0?'+':'')+Math.round(100*d/a)+' %':'');
+    return a+unit+' → '+b+unit+' <b class="'+(d>0?'up':d<0?'down':'')+'">'+pc+'</b>'; };
+  $('diary').innerHTML=E.map(e=>{const b=e.before||{}, a=e.after||{};
+    return '<div class="ev"><div>'+esc(fmtD(e.t))+'<br><span class="badge '+(e.type==='added'?'b-ess':'b-red')+'">'+esc(T(e.type==='added'?'link added':'link removed'))+'</span></div><div>'+obpLabel(e.obp).html+
+      '<div style="margin-top:4px">'+esc(T('calls per hour'))+': '+v(b.calls_h,a.calls_h,'')+' · BCSQ: '+v(b.bcsq,a.bcsq,' %')+
+      (e.done?'':' <span class="am">· '+esc(T('still measuring'))+' ('+(a.h||0)+' h)</span>')+'</div></div></div>';}).join('');
 }
 
 /* 2 ---------- rhythm heatmap (data in UTC, shown in the page time zone) */
@@ -316,10 +400,12 @@ function fillSelects(){
 function load(){
   fetch('../data/insights.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d){$('upd').textContent=T('History not available yet (recorder not running).');return;}
-    D=d; fillSelects(); drawValue(); drawRhythm(); drawNets(); drawJourney(); drawTimeline(); drawMonth();
+    const first=!D; D=d; fillSelects(); drawValue(); drawRhythm(); drawNets(); drawJourney(); drawTimeline(); drawMonth(); drawDiary(); drawQuality();
+    if(first){const c=new URLSearchParams(location.search).get('call'); if(c){$('hcall').value=c; heard(c);}}
     $('upd').textContent='· '+T('updated')+' '+new Date(d.updated*1000).toLocaleTimeString(CFG.locale,{timeZone:CFG.timeZone,hour:'2-digit',minute:'2-digit',hour12:false});
   }).catch(()=>{});
 }
+$('hform').onsubmit=ev=>{ev.preventDefault(); heard($('hcall').value);};
 $('rtg').onchange=drawRhythm; $('jtg').onchange=drawJourney; $('msel').onchange=drawMonth;
 load(); drawFed(); setInterval(load,60000); setInterval(drawFed,300000);
 })();

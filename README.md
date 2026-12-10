@@ -129,6 +129,10 @@ The recorder can send a Telegram message when an OBP **stays disconnected for mo
 
 A second page about **what really happened** on your server. Everything is measured by the recorder, nothing is simulated:
 
+- **Where am I heard?** Any operator types a callsign and sees their last calls through your server (7 days): talkgroup, where each call came from and to which OBPs and countries it was forwarded. Link straight to a callsign: `/obpmap/insights/?call=HB9TVW`.
+- **Link quality**: the recorder pings every OBP partner every 10 minutes and draws round-trip time and lost packets for 7 days. A Telegram notice comes when a link stays slow or loses packets for 30 minutes, and when it is fine again. The partner address comes from the ADN Monitor; if your Monitor does not send it, the section says so (needs `ping`, package `iputils-ping`; `OBP_PING=0` switches it off).
+- **Network diary**: OBP links added or removed are noticed automatically, with the calls per hour and the BCSQ share of the 3 days before and after each change.
+- **When it was down** (column of *Value of each link*): how much the calls of the whole server changed while that link was down, compared with the 2 hours before and after. A real-life answer to "what if this link was missing?".
 - **Value of each link** (7 days): for every OBP, the calls that reached your server **first** through it (later copies over other OBPs are refused by your server with BCSQ and are not visible to the Monitor), the forwards it accepted and the ones it refused with BCSQ. Each link gets a verdict: **essential** (it carries at least 10 % of the useful traffic), **redundant** (less than 20 % of its traffic is useful) or **useful**.
 - **Rhythm of the network**: a heat map of calls for every hour of the week, for all talkgroups or one of them. It shows when the nets are on and which hours are quiet, which is handy for planning a net or maintenance. The data add up week after week.
 - **Net calendar**: the nets that repeat every week are found automatically (a talkgroup clearly busier than usual at the same hour in at least 3 of the last 5 weeks), shown in your time zone and downloadable for any calendar app (`data/nets.ics`, button *📅 Add to calendar*). It needs about 3 weeks of data.
@@ -287,6 +291,7 @@ Its settings are in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WEEKLY`: `0` switches off the weekly Telegram summary;
 - `OBP_NET_TGS`: net start notices on Telegram: `auto` (default, nets of the calendar), a list of talkgroups, or both (`auto,22261`); empty = off;
 - `OBP_SMART_ALERTS`: `0` switches off the silence, BCSQ and net notices;
+- `OBP_PING`: `0` switches off the ping of the OBP partners (Link quality);
 - `OBPMAP_DIR`: the installation folder.
 
 After editing the file, run `systemctl daemon-reload && systemctl restart obp-recorder`.

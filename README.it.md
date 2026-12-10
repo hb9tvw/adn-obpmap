@@ -129,6 +129,10 @@ Il registratore può inviare un messaggio Telegram quando un OBP **resta scolleg
 
 Una seconda pagina su **cosa è successo davvero** sul tuo server. È tutto misurato dal registratore, niente è simulato:
 
+- **Dove mi sentono?** Ogni operatore scrive il proprio nominativo e vede le sue ultime chiamate attraverso il tuo server (7 giorni): talkgroup, da dove è arrivata ogni chiamata e verso quali OBP e paesi è stata inoltrata. Link diretto a un nominativo: `/obpmap/insights/?call=HB9TVW`.
+- **Qualità dei collegamenti**: il registratore fa un ping a ogni partner OBP ogni 10 minuti e disegna tempo di andata e ritorno e pacchetti persi per 7 giorni. Arriva un avviso Telegram quando un collegamento resta lento o perde pacchetti per 30 minuti, e quando torna a posto. L'indirizzo del partner viene dall'ADN Monitor; se il tuo Monitor non lo manda, la sezione lo dice (serve `ping`, pacchetto `iputils-ping`; `OBP_PING=0` lo disattiva).
+- **Diario della rete**: i collegamenti OBP aggiunti o tolti vengono notati da soli, con chiamate all'ora e quota BCSQ dei 3 giorni prima e dopo ogni cambiamento.
+- **Quando era giù** (colonna di *Valore di ogni collegamento*): quanto sono cambiate le chiamate di tutto il server mentre quel collegamento era giù, rispetto alle 2 ore prima e dopo. Una risposta misurata a "e se questo collegamento mancasse?".
 - **Valore di ogni collegamento** (7 giorni): per ogni OBP, le chiamate arrivate al tuo server **per prime** attraverso di lui (le copie arrivate dopo da altri OBP vengono rifiutate dal tuo server con BCSQ e il Monitor non le vede), gli inoltri accettati e quelli rifiutati con BCSQ. Ogni collegamento riceve un giudizio: **indispensabile** (porta almeno il 10 % del traffico utile), **ridondante** (meno del 20 % del suo traffico è utile) o **utile**.
 - **Ritmo della rete**: una mappa di calore delle chiamate per ogni ora della settimana, per tutti i talkgroup o per uno solo. Mostra quando ci sono i net e quali ore sono tranquille, utile per organizzare un net o una manutenzione. I dati si sommano settimana dopo settimana.
 - **Calendario dei net**: i net che si ripetono ogni settimana vengono trovati automaticamente (un talkgroup chiaramente più attivo del solito alla stessa ora in almeno 3 delle ultime 5 settimane), mostrati nel tuo fuso orario e scaricabili per qualsiasi app di calendario (`data/nets.ics`, pulsante *📅 Aggiungi al calendario*). Servono circa 3 settimane di dati.
@@ -287,6 +291,7 @@ Le impostazioni sono in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WEEKLY`: `0` disattiva il riepilogo settimanale su Telegram;
 - `OBP_NET_TGS`: avvisi di inizio net su Telegram: `auto` (di serie, i net del calendario), un elenco di talkgroup, o entrambi (`auto,22261`); vuoto = spento;
 - `OBP_SMART_ALERTS`: `0` disattiva gli avvisi di silenzio, BCSQ e net;
+- `OBP_PING`: `0` disattiva il ping dei partner OBP (Qualità dei collegamenti);
 - `OBPMAP_DIR`: cartella di installazione.
 
 Dopo una modifica: `systemctl daemon-reload && systemctl restart obp-recorder`.

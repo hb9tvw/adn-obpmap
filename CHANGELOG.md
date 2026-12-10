@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 – 2026-12-10
+
+Insights page:
+- **Where am I heard?**: an operator's last calls through the server and the OBPs and countries they were forwarded to (`?call=CALLSIGN`)
+- **Link quality**: ping to every OBP partner every 10 minutes (round-trip time and lost packets, 7 days) and a Telegram notice when a link stays slow or lossy
+- **Network diary**: OBP links added or removed, with calls per hour and BCSQ share before and after
+- **When it was down**: calls of the whole server during each outage of a link, compared with the hours around it
+
 ## 1.5.0 – 2026-12-10
 
 - **Net calendar** on the Insights page: weekly nets found automatically, shown in your time zone, downloadable as a calendar file (`data/nets.ics`)
