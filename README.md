@@ -129,7 +129,7 @@ The recorder can send a Telegram message when an OBP **stays disconnected for mo
 
 A second page about **what really happened** on your server. Everything is measured by the recorder, nothing is simulated:
 
-- **Value of each link** (7 days): for every OBP, the calls it brought in that arrived **only** through it, the calls that had already arrived another way (duplicates), the forwards it accepted and the ones it refused with BCSQ. Each link gets a verdict: **essential** (it carries at least 10 % of the useful traffic), **redundant** (less than 20 % of its traffic is useful) or **useful**.
+- **Value of each link** (7 days): for every OBP, the calls that reached your server **first** through it (later copies over other OBPs are refused by your server with BCSQ and are not visible to the Monitor), the forwards it accepted and the ones it refused with BCSQ. Each link gets a verdict: **essential** (it carries at least 10 % of the useful traffic), **redundant** (less than 20 % of its traffic is useful) or **useful**.
 - **Rhythm of the network**: a heat map of calls for every hour of the week, for all talkgroups or one of them. It shows when the nets are on and which hours are quiet, which is handy for planning a net or maintenance. The data add up week after week.
 - **Net calendar**: the nets that repeat every week are found automatically (a talkgroup clearly busier than usual at the same hour in at least 3 of the last 5 weeks), shown in your time zone and downloadable for any calendar app (`data/nets.ics`, button *📅 Add to calendar*). It needs about 3 weeks of data.
 - **Journey of a talkgroup** (7 days): where its calls came from (OBP or local users), where they were forwarded, and the most active operators.

@@ -98,7 +98,7 @@ a{color:var(--teal)}
 
   <section class="card" id="c-value">
     <div class="card-h"><h2>Value of each link <small>| last 7 days</small></h2></div>
-    <div class="note"><span>Unique in: calls that reached this server only through this OBP.</span> · <span>Duplicates in: calls that had already arrived through another OBP.</span> · <span>Carried out: forwards the OBP accepted.</span> · <span>Refused: forwards quenched by BCSQ.</span></div>
+    <div class="note"><span>Received first: calls that reached this server first through this OBP (later copies over other OBPs are refused by this server and do not count).</span> · <span id="dupnote">Duplicates in: calls that had already arrived through another OBP. ·</span> <span>Carried out: forwards the OBP accepted.</span> · <span>Refused: forwards quenched by BCSQ.</span></div>
     <div class="scroll" id="value"></div>
     <div class="note" style="margin-top:10px"><span class="badge b-ess">essential</span> <span>brings in or carries out at least 10 % of the useful traffic</span> · <span class="badge b-red">redundant</span> <span>less than 20 % of its traffic is useful</span> · <span class="badge b-use">useful</span> <span>everything in between</span></div>
   </section>
@@ -178,7 +178,8 @@ function drawValue(){
   let usefulAll=0; const rows=names.map(n=>{const [rx,dup,ok,q]=L[n], uni=Math.max(0,rx-dup), useful=uni+ok, waste=dup+q;
     usefulAll+=useful; return {n,rx,dup,uni,ok,q,useful,waste,eff:useful+waste?useful/(useful+waste):null};});
   rows.sort((a,b)=>b.useful-a.useful);
-  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Unique in'))+'</th><th class="r">'+esc(T('Duplicates in'))+'</th><th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th></th></tr>';
+  const hasDup=rows.some(r=>r.dup>0); $('dupnote').style.display=hasDup?'':'none';   // the Monitor may never show duplicates: then hide the column
+  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Received first'))+'</th>'+(hasDup?'<th class="r">'+esc(T('Duplicates in'))+'</th>':'')+'<th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th></th></tr>';
   for(const r of rows){
     const share=usefulAll?r.useful/usefulAll:0;
     let b; if(r.eff===null) b='<span class="badge b-new">'+esc(T('no traffic'))+'</span>';
@@ -186,7 +187,7 @@ function drawValue(){
     else if(r.eff<.20) b='<span class="badge b-red">'+esc(T('redundant'))+'</span>';
     else b='<span class="badge b-use">'+esc(T('useful'))+'</span>';
     const pc=r.eff===null?'':Math.round(100*r.eff)+' %', up=(D.up7||{})[r.n];
-    h+='<tr><td>'+obpLabel(r.n).html+'</td><td class="r rx">'+r.uni+'</td><td class="r q">'+r.dup+'</td><td class="r tx">'+r.ok+'</td><td class="r q">'+r.q+'</td>'+
+    h+='<tr><td>'+obpLabel(r.n).html+'</td><td class="r rx">'+r.uni+'</td>'+(hasDup?'<td class="r q">'+r.dup+'</td>':'')+'<td class="r tx">'+r.ok+'</td><td class="r q">'+r.q+'</td>'+
       '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1">'+(r.eff===null?'':'<i style="width:'+(100*r.eff)+'%;background:var(--teal)"></i>')+'</div><span style="min-width:38px;text-align:right">'+pc+'</span></div></td>'+
       '<td class="r">'+(up==null?'–':up+' %')+'</td><td>'+b+'</td></tr>';
   }
