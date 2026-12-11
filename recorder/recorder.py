@@ -405,6 +405,7 @@ class Quality:
     def __init__(self):
         self.d = {}                          # obp -> [[t, rtt ms or None, loss %], ...]
         self.alert = {}
+        self.last_alert = {}                 # at most one notice per link every 6 hours
         try:
             with open(QUALITY, encoding='utf-8') as fh:
                 self.d = json.load(fh).get('q', {})
@@ -440,11 +441,15 @@ class Quality:
         good = sorted(x[1] for x in answered)
         base = good[len(good) // 2]
         last = v[-3:]
-        bad = all(x[2] >= 20 or (base and x[1] and x[1] > max(3 * base, base + 80)) for x in last)
-        ok = all(x[2] < 5 and (not base or (x[1] and x[1] < 2 * base)) for x in last)
+        # bad = on average 30 % of the pings lost in the last half hour, or the round trip doubled (+100 ms at least)
+        loss = sum(x[2] for x in last) / 3
+        slow = all(x[1] is not None and x[1] > max(2 * base, base + 100) for x in last)
+        bad = loss >= 30 or slow
+        ok = all(x[2] < 10 and x[1] is not None and x[1] < 1.5 * base + 20 for x in last)
         nm = name.replace('OBP-', '')
-        if bad and not self.alert.get(name):
+        if bad and not self.alert.get(name) and time.time() - self.last_alert.get(name, 0) > 6 * 3600:
             self.alert[name] = True
+            self.last_alert[name] = time.time()
             telegram('\U0001F422 <b>%s</b> · ' % SERVER_NAME + QTXT[0] % (nm, last[-1][1] if last[-1][1] is not None else '–', last[-1][2], base))
         elif ok and self.alert.get(name):
             self.alert[name] = False

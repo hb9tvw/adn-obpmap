@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.4 – 2026-12-11
+
+- Link quality alerts less sensitive: 30 % average loss over 30 minutes or round trip doubled (+100 ms at least), at most one notice per link every 6 hours
+
 ## 1.6.3 – 2026-12-11
 
 - The server name in the service is now quoted: with a space (`ADN 2280`) systemd kept only `ADN`, so Telegram messages showed the wrong name. `install.sh --update` fixes existing services
