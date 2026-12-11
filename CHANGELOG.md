@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3 – 2026-12-11
+
+- The server name in the service is now quoted: with a space (`ADN 2280`) systemd kept only `ADN`, so Telegram messages showed the wrong name. `install.sh --update` fixes existing services
+
 ## 1.6.2 – 2026-12-10
 
 - Link quality: no alert for partners that never answer ping (firewall); the page says so instead of drawing an empty line

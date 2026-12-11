@@ -81,11 +81,13 @@ fi
 
 say "Recorder service"
 if [ "$MODE" = install ] || [ ! -f /etc/systemd/system/obp-recorder.service ]; then
-  sed -e "s/^Environment=OBP_SERVER_NAME=.*/Environment=OBP_SERVER_NAME=${SNAME:-ADN server}/" \
+  sed -e "s/^Environment=\"\?OBP_SERVER_NAME=.*/Environment=\"OBP_SERVER_NAME=${SNAME:-ADN server}\"/" \
       -e "s/^Environment=OBP_WS_PORT=.*/Environment=OBP_WS_PORT=${MPORT:-8080}/" \
       -e "s/^Environment=OBP_ALERT_LANG=.*/Environment=OBP_ALERT_LANG=${ALANG:-en}/" \
       "$HERE/system/obp-recorder.service" > /etc/systemd/system/obp-recorder.service
 fi
+# a name with a space must be quoted, or systemd keeps only the first word ("ADN 2280" -> "ADN")
+sed -i -E 's/^Environment=OBP_SERVER_NAME=(.* .*)$/Environment="OBP_SERVER_NAME=\1"/' /etc/systemd/system/obp-recorder.service
 cp "$HERE/system/obpmap-netfetch.cron" /etc/cron.d/obpmap-netfetch
 systemctl daemon-reload
 systemctl enable obp-recorder >/dev/null 2>&1
