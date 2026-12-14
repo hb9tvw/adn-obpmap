@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5 – 2026-12-14
+
+- Insights: the header no longer stays fixed on phones (it covered the page)
+- "When it was down": with fewer than 3 outages it shows "few data" instead of a number that is mostly chance
+
 ## 1.6.4 – 2026-12-11
 
 - Link quality alerts less sensitive: 30 % average loss over 30 minutes or round trip doubled (+100 ms at least), at most one notice per link every 6 hours

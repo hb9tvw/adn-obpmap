@@ -84,7 +84,7 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:760px){.hc{grid-template-columns:1fr 1fr}.hc .to{grid-column:1/3}.qrow{grid-template-columns:1fr}.ev{grid-template-columns:1fr}}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:2px 16px 22px}
 a{color:var(--teal)}
-@media (max-width:760px){.top{padding:8px 10px;gap:6px}.brand{font-size:17px}.brand img{height:26px}nav{margin-left:0;width:100%}
+@media (max-width:760px){.top{padding:8px 10px;gap:6px;position:static}.brand{font-size:17px}.brand img{height:26px}nav{margin-left:0;width:100%}
   nav a{font-size:12.5px;padding:5px 8px}.jw{grid-template-columns:1fr}.hm{grid-template-columns:30px repeat(24,1fr);gap:1px}.hm div{height:16px}
   .hm .h{font-size:8px}.tl{grid-template-columns:110px 1fr 46px}.axis{margin-left:118px;margin-right:54px}}
 </style>
@@ -222,7 +222,8 @@ function drawValue(){
 }
 
 function effect(n){ const e=(D.outage_effect||{})[n]; if(!e) return '<span class="mut">'+esc(T('not down'))+'</span>';
-  const c=e.chg==null?'':'<b class="'+(e.chg<=-10?'down':'')+'">'+(e.chg>0?'+':'')+e.chg+' %</b> · ';
+  // with fewer than 3 outages the change is mostly chance (busy or quiet hours): say so instead of a number
+  const c=e.chg==null?'':e.n<3?'<span class="mut" title="'+esc(T('Fewer than 3 outages: the change in calls is mostly chance.'))+'">'+esc(T('few data'))+'</span> · ':'<b class="'+(e.chg<=-10?'down':'')+'">'+(e.chg>0?'+':'')+e.chg+' %</b> · ';
   return c+'<span class="mut">'+e.n+'× '+dur(e.min*60)+'</span>'; }
 
 /* 0 ---------- where am I heard? */
