@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 – 2026-12-20
+
+- 🎆 New Year wave on the Insights page: on New Year’s Eve the recorder counts the calls of every country around its local midnight; the page shows the greetings travelling around the world, country by country (preview from 15 December, results until 31 January)
+
 ## 1.6.5 – 2026-12-14
 
 - Insights: the header no longer stays fixed on phones (it covered the page)

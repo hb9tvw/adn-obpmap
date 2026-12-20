@@ -325,6 +325,55 @@ class Monthly:
 MO = Monthly()
 
 
+class NewYear:
+    """The New Year wave: calls per country (from the DMR ID) in 10-minute steps, from 31 December 10:00 UTC
+    to 1 January 12:00 UTC, so that every country's local midnight is covered. Saved in data/newyear-YYYY.json."""
+    def __init__(self):
+        self.d, self.dirty = None, False
+
+    def window(self, ts):
+        g = time.gmtime(ts)
+        if g.tm_mon == 12 and g.tm_mday == 31 and g.tm_hour >= 10:
+            return g.tm_year + 1
+        if g.tm_mon == 1 and g.tm_mday == 1 and g.tm_hour < 12:
+            return g.tm_year
+        return None
+
+    def add(self, ts, call, dmrid, tg):
+        year = self.window(ts)
+        if not year:
+            return
+        path = BASE + '/data/newyear-%d.json' % year
+        if self.d is None or self.d.get('year') != year:
+            try:
+                with open(path, encoding='utf-8') as fh:
+                    self.d = json.load(fh)
+            except Exception:
+                self.d = {'v': 1, 'year': year, 'step': 600, 'c': {}}
+        mcc = str(dmrid or '')[:3]
+        if len(str(dmrid or '')) < 7 or not mcc.isdigit():
+            return
+        b = self.d['c'].setdefault(mcc, {}).setdefault(str(int(ts) // 600 * 600), [0, []])
+        b[0] += 1
+        if call and call not in b[1] and len(b[1]) < 12:
+            b[1].append(call)
+        self.d['tgs'] = self.d.get('tgs', {})
+        self.d['tgs'][str(tg)] = self.d['tgs'].get(str(tg), 0) + 1
+        self.dirty = True
+
+    def save(self):
+        if not self.dirty or not self.d:
+            return
+        path = BASE + '/data/newyear-%d.json' % self.d['year']
+        with open(path + '.tmp', 'w', encoding='utf-8') as fh:
+            json.dump(self.d, fh, separators=(',', ':'))
+        os.replace(path + '.tmp', path)
+        self.dirty = False
+
+
+NY = NewYear()
+
+
 # ---------------- "where am I heard?": the last calls of every operator and where they went ----------------
 HEARD_DIR = BASE + '/data/heard'          # one small file per first character of the callsign
 HEARD_N = 25                               # calls kept per operator (7 days at most)
@@ -987,6 +1036,7 @@ def finish(st):
     journey(st['first'], tg, src, [o for (o, d) in st.get('txok', ())])
     RH.add(st['first'], tg)
     MO.add(st['first'], call, tg, longest)
+    NY.add(st['first'], call, dmrid, tg)
     HE.add(st['first'], call, tg, src, [o for (o, d) in st.get('txok', ())], longest)
     for (o, d), (a, b, vis) in st['seen'].items():
         if d == 'TX' and (o, d) not in st.get('txok', ()):   # quenched by BCSQ: not real traffic, kept apart
@@ -1094,6 +1144,7 @@ def run_ws():
                 RH.save()
                 MO.save()
                 HE.save(now)
+                NY.save()
                 CH.update(now)
                 insights(now)
                 smart(now)
