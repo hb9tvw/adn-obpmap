@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 – 2026-12-26
+
+- 🔔 Notify me when…: on the map page every visitor can list callsigns and talkgroups and get a browser notification when they come on the air (OpenBridge and local repeaters/hotspots); `/obpmap/?watch=CALL`. Sysops can get the same on Telegram with `OBP_WATCH`
+- 💬 QSOs of the day on the Insights page: overs grouped into conversations; longest, most countries, most stations, latest conversations
+- 👋 New on this server: callsigns heard for the first time (30 days, after a learning week); optional Telegram notice with `OBP_NEWCALLS=1`
+- 🔍 What if?: per OBP, the talkgroups and countries that always reached the server first through that link (7 days)
+
 ## 1.7.0 – 2026-12-20
 
 - 🎆 New Year wave on the Insights page: on New Year’s Eve the recorder counts the calls of every country around its local midnight; the page shows the greetings travelling around the world, country by country (preview from 15 December, results until 31 January)

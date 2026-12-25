@@ -70,7 +70,7 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chips>span{background:#0b1626;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12.5px}
 .chips>span.on{border-color:rgba(60,240,122,.5)}
-@media print{.top,nav,select,.btn,footer,#c-value,#c-rhythm,#c-nets,#c-journey,#c-time,#c-fed,.card:first-child{display:none!important}
+@media print{.top,nav,select,.btn,footer,#c-qso,#c-new,#c-ny,#c-heard,#c-quality,#c-diary,#c-value,#c-rhythm,#c-nets,#c-journey,#c-time,#c-fed,.card:first-child{display:none!important}
   body{background:#fff;color:#000}.card{border:0;background:#fff}#c-month{display:block!important}.tile{background:#fff}}
 @media (max-width:760px){.two{grid-template-columns:1fr}}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
@@ -87,6 +87,18 @@ th.r,td.r{text-align:right;font-variant-numeric:tabular-nums}
 .nyrow.past{opacity:1}.nyrow.future{opacity:.55}
 .nyrow .cs{display:flex;flex-wrap:wrap;gap:4px}.nyrow .cs span{background:#0b1626;border:1px solid var(--line);border-radius:12px;padding:1px 8px;font-size:11.5px}
 @media (max-width:760px){.nyrow{grid-template-columns:1fr 90px 50px}.nyrow .cs{grid-column:1/4}}
+.qh{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:6px 0 12px}
+.qc{background:#0b1626;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.qc h3{margin:0 0 6px;font-size:13px;color:var(--amber);font-weight:700}
+.qc .big{font-size:15px;font-weight:700}.qc .cs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.qc .cs span,.wi .cs span{background:#101d33;border:1px solid var(--line);border-radius:12px;padding:1px 8px;font-size:11.5px}
+.qr{display:grid;grid-template-columns:120px minmax(140px,1fr) 90px 1fr;gap:8px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(34,52,79,.6)}
+.flags .fl{margin-right:3px}
+.wi{background:#0b1626;border:1px solid rgba(245,176,65,.45);border-radius:12px;padding:12px 14px;margin-top:12px}
+.wi .cs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+.wib{background:none;border:1px solid var(--line2);color:var(--amber);border-radius:7px;padding:2px 8px;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
+.nc{display:grid;grid-template-columns:120px minmax(160px,1fr) 1fr 1fr;gap:8px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(34,52,79,.6)}
+@media (max-width:760px){.qr,.nc{grid-template-columns:1fr 1fr}}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:2px 16px 22px}
 a{color:var(--teal)}
 @media (max-width:760px){.top{padding:8px 10px;gap:6px;position:static}.brand{font-size:17px}.brand img{height:26px}nav{margin-left:0;width:100%}
@@ -122,10 +134,23 @@ a{color:var(--teal)}
     <div id="heard"></div>
   </section>
 
+  <section class="card" id="c-qso">
+    <div class="card-h"><h2><span>💬</span> QSOs of the day <small>| conversations on one talkgroup: at least 2 stations and 3 overs, less than 90 s apart</small></h2>
+      <div class="ctl"><div class="seg" id="qday"><button data-d="today" class="on">Today</button><button data-d="yesterday">Yesterday</button></div></div></div>
+    <div id="qso"></div>
+  </section>
+
+  <section class="card" id="c-new">
+    <div class="card-h"><h2><span>👋</span> New on {SRV} <small>| callsigns heard here for the first time, last 30 days</small></h2></div>
+    <div class="note" id="newnote"></div>
+    <div id="newc"></div>
+  </section>
+
   <section class="card" id="c-value">
     <div class="card-h"><h2>Value of each link <small>| last 7 days</small></h2></div>
     <div class="note"><span>Received first: calls that reached this server first through this OBP (later copies over other OBPs are refused by this server and do not count).</span> · <span id="dupnote">Duplicates in: calls that had already arrived through another OBP. ·</span> <span>Carried out: forwards the OBP accepted.</span> · <span>Refused: forwards quenched by BCSQ.</span></div>
     <div class="scroll" id="value"></div>
+    <div id="whatif"></div>
     <div class="note" style="margin-top:10px"><span class="badge b-ess">essential</span> <span>brings in or carries out at least 10 % of the useful traffic</span> · <span class="badge b-red">redundant</span> <span>less than 20 % of its traffic is useful</span> · <span class="badge b-use">useful</span> <span>everything in between</span></div>
   </section>
 
@@ -217,7 +242,7 @@ function drawValue(){
     usefulAll+=useful; return {n,rx,dup,uni,ok,q,useful,waste,eff:useful+waste?useful/(useful+waste):null};});
   rows.sort((a,b)=>b.useful-a.useful);
   const hasDup=rows.some(r=>r.dup>0); $('dupnote').style.display=hasDup?'':'none';   // the Monitor may never show duplicates: then hide the column
-  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Received first'))+'</th>'+(hasDup?'<th class="r">'+esc(T('Duplicates in'))+'</th>':'')+'<th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th class="r" title="'+esc(T('Calls of the whole server while this link was down, compared with the 2 hours before and after'))+'">'+esc(T('When it was down'))+'</th><th></th></tr>';
+  let h='<table><tr><th>OBP</th><th class="r">'+esc(T('Received first'))+'</th>'+(hasDup?'<th class="r">'+esc(T('Duplicates in'))+'</th>':'')+'<th class="r">'+esc(T('Carried out'))+'</th><th class="r">'+esc(T('Refused'))+'</th><th>'+esc(T('Useful share'))+'</th><th class="r">'+esc(T('Uptime'))+'</th><th class="r" title="'+esc(T('Calls of the whole server while this link was down, compared with the 2 hours before and after'))+'">'+esc(T('When it was down'))+'</th><th></th><th></th></tr>';
   for(const r of rows){
     const share=usefulAll?r.useful/usefulAll:0;
     let b; if(r.eff===null) b='<span class="badge b-new">'+esc(T('no traffic'))+'</span>';
@@ -227,9 +252,69 @@ function drawValue(){
     const pc=r.eff===null?'':Math.round(100*r.eff)+' %', up=(D.up7||{})[r.n];
     h+='<tr><td>'+obpLabel(r.n).html+'</td><td class="r rx">'+r.uni+'</td>'+(hasDup?'<td class="r q">'+r.dup+'</td>':'')+'<td class="r tx">'+r.ok+'</td><td class="r q">'+r.q+'</td>'+
       '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1">'+(r.eff===null?'':'<i style="width:'+(100*r.eff)+'%;background:var(--teal)"></i>')+'</div><span style="min-width:38px;text-align:right">'+pc+'</span></div></td>'+
-      '<td class="r">'+(up==null?'–':up+' %')+'</td><td class="r">'+effect(r.n)+'</td><td>'+b+'</td></tr>';
+      '<td class="r">'+(up==null?'–':up+' %')+'</td><td class="r">'+effect(r.n)+'</td><td>'+b+'</td><td><button class="wib" data-w="'+esc(r.n)+'">🔍 '+esc(T('What if?'))+'</button></td></tr>';
   }
   $('value').innerHTML=h+'</table>';
+  $('value').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{WI=WI===b.dataset.w?null:b.dataset.w; drawWhatIf();});
+  if(WI) drawWhatIf();
+}
+
+/* 1c ---------- what if this link were missing? (data/origins.json: what reached this server first through each OBP) */
+let WI=null, ORG=null;
+function drawWhatIf(){
+  if(!WI){$('whatif').innerHTML='';return;}
+  const go=O=>{ ORG=O; const days=(O&&O.days)||{}, t7=Date.now()/1000-7*86400, tot={t:{},c:{}}, mine={t:{},c:{}}; let all=0, via=0;
+    for(const k in days){ if(+k<t7-86400) continue; for(const src in days[k]){ const o=days[k][src];
+      for(const g in o.t){ tot.t[g]=(tot.t[g]||0)+o.t[g]; all+=o.t[g]; if(src===WI){ mine.t[g]=(mine.t[g]||0)+o.t[g]; via+=o.t[g]; } }
+      for(const m in o.c){ const cc=NYMCC[m]||'un'; tot.c[cc]=(tot.c[cc]||0)+o.c[m]; if(src===WI) mine.c[cc]=(mine.c[cc]||0)+o.c[m]; } } }
+    const only=(M,Tt,min)=>Object.keys(M).filter(k=>Tt[k]>=min&&M[k]/Tt[k]>=.95).sort((a,b)=>M[b]-M[a]);
+    const most=(M,Tt,min)=>Object.keys(M).filter(k=>Tt[k]>=min&&M[k]/Tt[k]>=.5&&M[k]/Tt[k]<.95).sort((a,b)=>M[b]-M[a]);
+    const tgn=(D&&D.tgn)||{}, tgChip=g=>'<span><b>TG '+esc(g)+'</b> '+esc(tgn[g]||'')+' · '+mine.t[g]+'</span>', ccChip=c=>'<span>'+flag(c)+esc(c==='un'?'?':nyName(c))+' · '+mine.c[c]+'</span>';
+    const ot=only(mine.t,tot.t,3), oc=only(mine.c,tot.c,3), mt=most(mine.t,tot.t,3), mc=most(mine.c,tot.c,3);
+    $('whatif').innerHTML='<div class="wi"><div class="card-h" style="margin:0"><h2>🔍 '+esc(T('What if this link were missing?'))+' · '+obpLabel(WI).html+'</h2><div class="ctl"><button class="wib" id="wiclose">×</button></div></div>'+
+      (!all?'<div class="mut">'+esc(T('waiting for data…'))+'</div>':
+      '<div class="note">'+via+' '+esc(T('of'))+' '+all+' '+esc(T('calls'))+' ('+Math.round(100*via/all)+' %) '+esc(T('reached this server first through this link in the last 7 days.'))+'</div>'+
+      '<div class="note">'+esc(T('Always first through this link (95 % or more, at least 3 calls): without it they would have to come another way, or not at all.'))+'</div>'+
+      '<div class="cs">'+(ot.map(tgChip).join('')||'<span class="mut" style="border:0">'+esc(T('no talkgroup'))+'</span>')+'</div>'+
+      '<div class="cs">'+(oc.map(ccChip).join('')||'<span class="mut" style="border:0">'+esc(T('no country'))+'</span>')+'</div>'+
+      ((mt.length||mc.length)?'<div class="note">'+esc(T('Mostly through this link (half or more):'))+'</div><div class="cs">'+mt.map(tgChip).join('')+mc.map(ccChip).join('')+'</div>':'')+
+      '<div class="note">'+esc(T('The ADN Monitor does not show the copies refused by this server, so other links may carry the same calls a little later: this shows what this link delivers first, the real loss can be smaller.'))+'</div>')+'</div>';
+    $('wiclose').onclick=()=>{WI=null; drawWhatIf();};
+  };
+  if(ORG) go(ORG);
+  fetch('../data/origins.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(O=>{ if(O&&(!ORG||O.updated!==ORG.updated)) go(O); else if(!ORG) go(null); });
+}
+
+/* 1d ---------- QSOs of the day (data/qsos.json) */
+let QD='today', QJ=null;
+const flags=mcc=>'<span class="flags">'+(mcc||[]).map(m=>NYMCC[m]?'<span title="'+esc(nyName(NYMCC[m]))+'">'+flag(NYMCC[m])+'</span>':'').join('')+'</span>';
+function qcard(title,q){ if(!q) return '';
+  const tgn=(D&&D.tgn)||{};
+  return '<div class="qc"><h3>'+esc(T(title))+'</h3><div class="big">TG '+esc(q.tg)+' <span class="mut" style="font-weight:500">'+esc(tgn[q.tg]||'')+'</span></div>'+
+    '<div class="mut">'+esc(fmtD(q.start))+' · '+esc(dur(q.len))+' · '+q.overs+' '+esc(T('overs'))+' · '+q.calls.length+' '+esc(T('stations'))+'</div><div style="margin-top:6px">'+flags(q.mcc)+'</div>'+
+    '<div class="cs">'+q.calls.slice(0,16).map(([c,n])=>'<span>'+esc(c)+' · '+n+'</span>').join('')+(q.calls.length>16?'<span>+'+(q.calls.length-16)+'</span>':'')+'</div></div>'; }
+function drawQso(){
+  const go=Q=>{ QJ=Q; if(!Q){$('qso').innerHTML='<div class="mut">'+esc(T('waiting for data…'))+'</div>';return;}
+    const d=(Q.days||{})[Q[QD]]||null, tgn=(D&&D.tgn)||{};
+    let h=d?'<div class="note">'+d.n+' '+esc(T('conversations'))+'</div><div class="qh">'+qcard('Longest',d.long)+qcard('Most countries',d.intl)+qcard('Most stations',d.many)+'</div>'
+      :'<div class="mut" style="margin-bottom:10px">'+esc(T('No conversation yet on this day.'))+'</div>';
+    if(QD==='today'&&(Q.recent||[]).length) h+='<div class="note">'+esc(T('Latest conversations'))+'</div>'+Q.recent.map(q=>'<div class="qr"><div>'+esc(fmtD(q.start))+'</div><div><b>TG '+esc(q.tg)+'</b> <span class="mut">'+esc(tgn[q.tg]||'')+'</span></div><div>'+esc(dur(q.len))+' · '+q.calls.length+' 👤</div><div>'+flags(q.mcc)+' <span class="mut">'+q.calls.slice(0,4).map(x=>esc(x[0])).join(', ')+(q.calls.length>4?' …':'')+'</span></div></div>').join('');
+    $('qso').innerHTML=h; };
+  fetch('../data/qsos.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(go);
+}
+
+/* 1e ---------- new callsigns (data/newcalls.json) */
+function drawNew(){
+  fetch('../data/newcalls.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(N=>{
+    if(!N){$('newnote').textContent='';$('newc').innerHTML='<div class="mut">'+esc(T('waiting for data…'))+'</div>';return;}
+    const now=Date.now()/1000, until=N.since+N.learn, tgn=(D&&D.tgn)||{}, n7=N.new.filter(x=>x[0]>=now-7*86400).length;
+    $('newnote').textContent=(now<until?T('Learning: during the first week every callsign heard counts as known. New callsigns are listed from')+' '+fmtD(until)+'. ':'')+
+      N.known+' '+T('callsigns known')+' · '+n7+' '+T('new in 7 days')+' · '+N.new.length+' '+T('new in 30 days');
+    $('newc').innerHTML=N.new.slice(0,60).map(([t,c,tg,id,src])=>{const cc=NYMCC[String(id||'').slice(0,3)];
+      return '<div class="nc"><div>'+esc(fmtD(t))+'</div><div>'+(cc?flag(cc):'')+'<a href="?call='+encodeURIComponent(c)+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b></a> <span class="mut">'+esc((N.csn||{})[c]||'')+'</span></div><div>TG '+esc(tg)+' <span class="mut">'+esc(tgn[tg]||'')+'</span></div><div><span class="mut">'+esc(T('from'))+'</span> '+obpLabel(src).html+'</div></div>';}).join('')||
+      (now<until?'':'<div class="mut">'+esc(T('No new callsign in the last 30 days.'))+'</div>');
+    $('newc').querySelectorAll('[data-c]').forEach(a=>a.onclick=ev=>{ev.preventDefault();$('hcall').value=a.dataset.c;heard(a.dataset.c);$('c-heard').scrollIntoView({behavior:'smooth'});});
+  });
 }
 
 function effect(n){ const e=(D.outage_effect||{})[n]; if(!e) return '<span class="mut">'+esc(T('not down'))+'</span>';
@@ -288,7 +373,7 @@ function heard(call){
       return '<div class="hc"><div>'+esc(fmtD(t))+'</div><div><b>TG '+esc(tg)+'</b> <span class="mut">'+esc(tgn[tg]||'')+'</span><br><span class="mut">'+esc(T('from'))+'</span> '+obpLabel(src).html+'</div><div class="to">'+(to.length?'<span>→</span>'+fl:'<span class="mut">'+esc(T('not forwarded'))+'</span>')+'</div></div>';}).join('');
     const cc=[...new Set([...all].map(o=>obpLabel(o).cc))];
     $('heard').innerHTML='<div class="note"><b style="color:var(--txt)">'+esc(call)+'</b> '+esc(e.n||'')+' · '+calls.length+' '+esc(T('calls'))+' · '+
-      esc(T('forwarded to'))+' '+all.size+' OBP ('+cc.length+' '+esc(T('countries'))+')</div><div class="chips">'+[...all].map(o=>'<span>'+obpLabel(o).html+'</span>').join('')+'</div>'+rows+
+      esc(T('forwarded to'))+' '+all.size+' OBP ('+cc.length+' '+esc(T('countries'))+') · <a href="../?watch='+encodeURIComponent(call)+'">🔔 '+esc(T('Notify me when'))+' '+esc(call)+' '+esc(T('is on the air'))+'</a></div><div class="chips">'+[...all].map(o=>'<span>'+obpLabel(o).html+'</span>').join('')+'</div>'+rows+
       (calls.length>HEARD_SHOW?'<div style="margin-top:8px"><button class="btn" id="hmore">'+esc(T('Show all'))+' ('+calls.length+')</button></div>':'');
     const mb=$('hmore'); if(mb) mb.onclick=()=>{HEARD_SHOW=99; heard(call);};
   }).catch(()=>{});
@@ -449,13 +534,14 @@ function fillSelects(){
 function load(){
   fetch('../data/insights.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d){$('upd').textContent=T('History not available yet (recorder not running).');return;}
-    const first=!D; D=d; fillSelects(); drawValue(); drawRhythm(); drawNets(); drawJourney(); drawTimeline(); drawMonth(); drawDiary(); drawQuality();
+    const first=!D; D=d; fillSelects(); drawValue(); drawQso(); drawNew(); drawRhythm(); drawNets(); drawJourney(); drawTimeline(); drawMonth(); drawDiary(); drawQuality();
     if(first){const c=new URLSearchParams(location.search).get('call'); if(c){$('hcall').value=c; heard(c);}}
     $('upd').textContent='· '+T('updated')+' '+new Date(d.updated*1000).toLocaleTimeString(CFG.locale,{timeZone:CFG.timeZone,hour:'2-digit',minute:'2-digit',hour12:false});
   }).catch(()=>{});
 }
 drawNewYear(); setInterval(drawNewYear,120000);
 $('hform').onsubmit=ev=>{ev.preventDefault(); heard($('hcall').value);};
+$('qday').querySelectorAll('button').forEach(b=>b.onclick=()=>{QD=b.dataset.d;$('qday').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawQso();});
 $('rtg').onchange=drawRhythm; $('jtg').onchange=drawJourney; $('msel').onchange=drawMonth;
 load(); drawFed(); setInterval(load,60000); setInterval(drawFed,300000);
 })();

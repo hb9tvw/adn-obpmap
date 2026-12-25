@@ -58,7 +58,7 @@
     document.getElementById('tcs').innerHTML = x.cs.length ? h + '</table>' : '<div class="mut">No calls in this period yet.</div>';
   }
   function load() {
-    fetch('data/tops.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(d => { D = d; draw(); })
+    fetch('data/tops.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(d => { D = d; window.OBPMAP_TGN = Object.assign(window.OBPMAP_TGN || {}, d.tgn || {}); draw(); })
       .catch(() => { if (!D) document.getElementById('tsum').textContent = 'Rankings start with the new recorder (first update within 1 minute).'; });
   }
   const seg = (id, set) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {

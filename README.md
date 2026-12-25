@@ -58,6 +58,8 @@ It was written from scratch by **Gabriele Biscetti, HB9TVW** for ADN 2280 (Switz
 
 On phones the map opens on a view centred on the Atlantic, so that Europe and the Americas are visible together.
 
+**🔔 Notify me when…** Button in the top bar of the map: type callsigns or talkgroups and, while the page is open, the browser shows a notification when one of them comes on the air on this server (OpenBridge links and the server's own repeaters/hotspots). The list stays in the visitor's browser. Link straight to it: `/obpmap/?watch=HB9TVW`; the Insights page offers it next to every callsign search.
+
 ### 1.2 OpenBridge Activity
 
 A chart of the traffic for each OBP and for the whole network: **received (RX) above the line, sent (TX) below**.
@@ -131,6 +133,9 @@ A second page about **what really happened** on your server. Everything is measu
 
 - **Where am I heard?** Any operator types a callsign and sees their last calls through your server (7 days): talkgroup, where each call came from and to which OBPs and countries it was forwarded. Link straight to a callsign: `/obpmap/insights/?call=HB9TVW`.
 - **🎆 New Year wave** *(15 December – 31 January)*: on New Year’s Eve, from 31 December 10:00 UTC to 1 January 12:00 UTC, the recorder counts the calls of every country (from the DMR ID) in 10-minute steps (`data/newyear-YYYY.json`). The page then lists the countries in the order their midnight arrived, with the calls and callsigns heard in the half hour around it. Before New Year’s Eve it shows a preview.
+- **💬 QSOs of the day**: overs on the same talkgroup less than 90 s apart are grouped into conversations (at least 2 stations and 3 overs). For today and yesterday the page shows the longest one, the one with most countries and the one with most stations, plus the latest conversations (`data/qsos.json`).
+- **👋 New on this server**: callsigns heard here for the first time, last 30 days, with talkgroup and the OBP they came from (`data/newcalls.json`). The first week only learns who is already around. Optional Telegram notice, see 6.2.
+- **🔍 What if?** (button in *Value of each link*): what reached the server first through that OBP in the last 7 days, and which talkgroups and caller countries came **always** first through it (`data/origins.json`).
 - **Link quality**: the recorder pings every OBP partner every 10 minutes and draws round-trip time and lost packets for 7 days. A Telegram notice comes when, over 30 minutes, a link loses on average 30 % of the pings or its round-trip time doubles (at least +100 ms), and when it is fine again; at most one notice per link every 6 hours. Partners that never answer ping (firewall) are shown as such and never alert. The partner addresses come from your ADN server configuration: `obpmap-partners` (installed by `install.sh`, runs as root every 15 minutes) reads **only** the name, `NETWORK_ID` and `TARGET_IP` of each OpenBridge from `adn-server.yaml` and writes them to `/etc/obpmap/partners.json` (readable by the recorder only; passwords are never read). If your file is elsewhere: `OBP_ADN_CONFIG=/path/adn-server.yaml /usr/local/sbin/obpmap-partners` (needs `ping`, package `iputils-ping`; `OBP_PING=0` switches it off).
 - **Network diary**: OBP links added or removed are noticed automatically, with the calls per hour and the BCSQ share of the 3 days before and after each change.
 - **When it was down** (column of *Value of each link*): how much the calls of the whole server changed while that link was down, compared with the 2 hours before and after. A real-life answer to "what if this link was missing?".
@@ -293,6 +298,8 @@ Its settings are in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_NET_TGS`: net start notices on Telegram: `auto` (default, nets of the calendar), a list of talkgroups, or both (`auto,22261`); empty = off;
 - `OBP_SMART_ALERTS`: `0` switches off the silence, BCSQ and net notices;
 - `OBP_PING`: `0` switches off the ping of the OBP partners (Link quality);
+- `OBP_WATCH`: callsigns and talkgroups that get a Telegram notice when they come on the air (`HB9TVW,22266`; at most every 30 minutes each); empty = off;
+- `OBP_NEWCALLS`: `1` sends new callsigns to Telegram (at most one message per hour, after the first week);
 - `OBPMAP_DIR`: the installation folder.
 
 After editing the file, run `systemctl daemon-reload && systemctl restart obp-recorder`.

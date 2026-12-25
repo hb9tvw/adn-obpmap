@@ -58,6 +58,8 @@ Scritto da zero da **Gabriele Biscetti, HB9TVW** per ADN 2280 (Svizzera). L'esem
 
 Sul telefono la mappa si apre centrata sull'Atlantico, così Europa e Americhe si vedono insieme.
 
+**🔔 Avvisami quando…** Pulsante nella barra in alto della mappa: scrivi nominativi o talkgroup e, finché la pagina è aperta, il browser mostra una notifica quando uno di essi va in aria su questo server (collegamenti OpenBridge e ripetitori/hotspot del server stesso). La lista resta nel browser del visitatore. Link diretto: `/obpmap/?watch=HB9TVW`; la pagina Insights lo propone accanto a ogni ricerca di nominativo.
+
 ### 1.2 Attività OpenBridge
 
 Un grafico del traffico per ogni OBP e per tutta la rete: **ricevuto (RX) sopra la linea, inviato (TX) sotto**.
@@ -131,6 +133,9 @@ Una seconda pagina su **cosa è successo davvero** sul tuo server. È tutto misu
 
 - **Dove mi sentono?** Ogni operatore scrive il proprio nominativo e vede le sue ultime chiamate attraverso il tuo server (7 giorni): talkgroup, da dove è arrivata ogni chiamata e verso quali OBP e paesi è stata inoltrata. Link diretto a un nominativo: `/obpmap/insights/?call=HB9TVW`.
 - **🎆 Onda di Capodanno** *(15 dicembre – 31 gennaio)*: la notte di Capodanno, dal 31 dicembre alle 10:00 UTC al 1° gennaio alle 12:00 UTC, il registratore conta le chiamate di ogni paese (dal DMR ID) a passi di 10 minuti (`data/newyear-AAAA.json`). La pagina mostra poi i paesi nell’ordine in cui è arrivata la loro mezzanotte, con le chiamate e i nominativi sentiti nella mezz’ora attorno. Prima di Capodanno mostra un’anteprima.
+- **💬 I QSO del giorno**: i passaggi sullo stesso talkgroup a meno di 90 s l’uno dall’altro vengono raggruppati in conversazioni (almeno 2 stazioni e 3 passaggi). Per oggi e ieri la pagina mostra la più lunga, quella con più paesi e quella con più stazioni, più le ultime conversazioni (`data/qsos.json`).
+- **👋 Nuovi su questo server**: nominativi sentiti qui per la prima volta, ultimi 30 giorni, con talkgroup e OBP di provenienza (`data/newcalls.json`). La prima settimana serve solo a imparare chi c’è già. Avviso Telegram facoltativo, vedi 6.2.
+- **🔍 E se?** (pulsante in *Valore di ogni collegamento*): cosa è arrivato al server prima di tutto da quell’OBP negli ultimi 7 giorni, e quali talkgroup e paesi di chi chiama sono arrivati **sempre** prima da lì (`data/origins.json`).
 - **Qualità dei collegamenti**: il registratore fa un ping a ogni partner OBP ogni 10 minuti e disegna tempo di andata e ritorno e pacchetti persi per 7 giorni. Arriva un avviso Telegram quando, in 30 minuti, un collegamento perde in media il 30 % dei ping o il suo tempo di andata e ritorno raddoppia (almeno +100 ms), e quando torna a posto; al massimo un avviso per collegamento ogni 6 ore. I partner che non rispondono mai al ping (firewall) vengono indicati come tali e non danno avvisi. Gli indirizzi dei partner vengono dalla configurazione del tuo server ADN: `obpmap-partners` (installato da `install.sh`, gira come root ogni 15 minuti) legge **solo** nome, `NETWORK_ID` e `TARGET_IP` di ogni OpenBridge da `adn-server.yaml` e li scrive in `/etc/obpmap/partners.json` (leggibile solo dal registratore; le password non vengono mai lette). Se il tuo file è altrove: `OBP_ADN_CONFIG=/percorso/adn-server.yaml /usr/local/sbin/obpmap-partners` (serve `ping`, pacchetto `iputils-ping`; `OBP_PING=0` lo disattiva).
 - **Diario della rete**: i collegamenti OBP aggiunti o tolti vengono notati da soli, con chiamate all'ora e quota BCSQ dei 3 giorni prima e dopo ogni cambiamento.
 - **Quando era giù** (colonna di *Valore di ogni collegamento*): quanto sono cambiate le chiamate di tutto il server mentre quel collegamento era giù, rispetto alle 2 ore prima e dopo. Una risposta misurata a "e se questo collegamento mancasse?".
@@ -292,6 +297,8 @@ Le impostazioni sono in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_WEEKLY`: `0` disattiva il riepilogo settimanale su Telegram;
 - `OBP_NET_TGS`: avvisi di inizio net su Telegram: `auto` (di serie, i net del calendario), un elenco di talkgroup, o entrambi (`auto,22261`); vuoto = spento;
 - `OBP_SMART_ALERTS`: `0` disattiva gli avvisi di silenzio, BCSQ e net;
+- `OBP_WATCH`: nominativi e talkgroup che ricevono un avviso Telegram quando vanno in aria (`HB9TVW,22266`; al massimo ogni 30 minuti ciascuno); vuoto = spento;
+- `OBP_NEWCALLS`: `1` manda i nuovi nominativi su Telegram (al massimo un messaggio all’ora, dopo la prima settimana);
 - `OBP_PING`: `0` disattiva il ping dei partner OBP (Qualità dei collegamenti);
 - `OBPMAP_DIR`: cartella di installazione.
 

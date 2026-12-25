@@ -429,6 +429,227 @@ for _k, _v in list(HE.d.items()):          # files hold {call: {'n': name, 'c': 
     HE.d[_k] = {c: (x['c'] if isinstance(x, dict) else x) for c, x in _v.items()}
 
 
+# ---------------- QSOs of the day, "what if" per link, new callsigns, watch list ----------------
+def mcc_of(dmrid):
+    x = str(dmrid or '')
+    return x[:3] if len(x) >= 7 and x[:3].isdigit() else ''
+
+
+def save_json(path, data):
+    with open(path + '.tmp', 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, separators=(',', ':'))
+    os.replace(path + '.tmp', path)
+
+
+QSOS = BASE + '/data/qsos.json'
+QGAP = 90          # an over starting less than 90 s after the previous one ended, same TG, continues the conversation
+
+
+class Qsos:
+    """Consecutive overs on the same talkgroup grouped into conversations (at least 2 stations, 3 overs).
+    Every day keeps the longest one, the one with most countries and the one with most stations."""
+    def __init__(self):
+        self.open, self.dirty = {}, False
+        self.d = {'v': 1, 'days': {}, 'recent': []}
+        try:
+            with open(QSOS, encoding='utf-8') as fh:
+                self.d.update(json.load(fh))
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('qsos unreadable, starting fresh:', e)
+
+    def add(self, ts, call, tg, dmrid, secs):
+        tg, call = str(tg), str(call)
+        if not call or call == '?' or not tg.isdigit():
+            return
+        c = self.open.get(tg)
+        if c and (ts - c['end'] > QGAP or ts < c['start'] - QGAP):
+            self.close(tg)
+            c = None
+        if not c:
+            c = self.open[tg] = {'start': ts, 'end': ts, 'overs': 0, 'talk': 0.0, 'calls': {}, 'mcc': {}}
+        c['end'] = max(c['end'], ts + secs)
+        c['overs'] += 1
+        c['talk'] += secs
+        if call in c['calls'] or len(c['calls']) < 40:
+            c['calls'][call] = c['calls'].get(call, 0) + 1
+        m = mcc_of(dmrid)
+        if m:
+            c['mcc'][m] = c['mcc'].get(m, 0) + 1
+
+    def tick(self, now):
+        for tg in [t for t, c in self.open.items() if now - c['end'] > QGAP + STALE]:
+            self.close(tg)
+
+    def close(self, tg):
+        c = self.open.pop(tg)
+        if len(c['calls']) < 2 or c['overs'] < 3:
+            return
+        q = {'tg': tg, 'start': int(c['start']), 'len': int(c['end'] - c['start']), 'overs': c['overs'], 'talk': round(c['talk']),
+             'calls': sorted(c['calls'].items(), key=lambda x: -x[1]), 'mcc': sorted(c['mcc'], key=lambda m: -c['mcc'][m])}
+        day = time.strftime('%Y-%m-%d', time.localtime(c['start']))
+        d = self.d['days'].setdefault(day, {'n': 0})
+        d['n'] += 1
+        for key, score in (('long', lambda x: (x['len'], x['overs'])),
+                           ('intl', lambda x: (len(x['mcc']), len(x['calls']))),
+                           ('many', lambda x: (len(x['calls']), x['overs']))):
+            if key not in d or score(q) > score(d[key]):
+                d[key] = q
+        self.d['recent'].insert(0, q)
+        del self.d['recent'][12:]
+        self.dirty = True
+
+    def save(self, now):
+        if not self.dirty and self.d.get('today') == time.strftime('%Y-%m-%d', time.localtime(now)):
+            return
+        keep = sorted(self.d['days'])[-8:]
+        self.d['days'] = {k: self.d['days'][k] for k in keep}
+        self.d['today'] = time.strftime('%Y-%m-%d', time.localtime(now))
+        self.d['yesterday'] = time.strftime('%Y-%m-%d', time.localtime(now - 86400))
+        self.d['updated'] = int(now)
+        save_json(QSOS, self.d)
+        self.dirty = False
+
+
+QS = Qsos()
+
+ORIGINS = BASE + '/data/origins.json'
+
+
+class Origins:
+    """Per OBP the talkgroups and caller countries of the calls that reached this server FIRST through it
+    (daily buckets, 7 days): the page works out what came only through one link."""
+    def __init__(self):
+        self.d, self.dirty = {}, False
+        try:
+            with open(ORIGINS, encoding='utf-8') as fh:
+                self.d = {int(k): v for k, v in json.load(fh).get('days', {}).items()}
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log('origins unreadable, starting fresh:', e)
+
+    def add(self, ts, src, tg, dmrid):
+        o = self.d.setdefault(int(ts) // 86400 * 86400, {}).setdefault(src, {'t': {}, 'c': {}})
+        o['t'][str(tg)] = o['t'].get(str(tg), 0) + 1
+        m = mcc_of(dmrid)
+        if m:
+            o['c'][m] = o['c'].get(m, 0) + 1
+        self.dirty = True
+
+    def save(self, now):
+        if not self.dirty:
+            return
+        for k in [k for k in self.d if k < now - 8 * 86400]:
+            del self.d[k]
+        save_json(ORIGINS, {'v': 1, 'updated': int(now), 'days': self.d})
+        self.dirty = False
+
+
+OR = Origins()
+
+KNOWN = BASE + '/data/known.json'          # every callsign seen since the start, with the time it was first heard
+NEWCALLS = BASE + '/data/newcalls.json'    # callsigns heard for the first time (30 days)
+LEARN = 7 * 86400                          # the first week only learns: everybody would be "new"
+NEWCALLS_TG = os.environ.get('OBP_NEWCALLS', '0') != '0'   # Telegram notice of new callsigns (at most one message per hour)
+NCTXT = {'en': 'New callsigns on this server', 'it': 'Nuovi nominativi su questo server'}.get(ALERT_LANG, 'New callsigns on this server')
+CALL_RE = re.compile(r'^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{3,8}$')
+
+
+class NewCalls:
+    def __init__(self):
+        self.dirty, self.pending, self.sent = False, [], 0
+        try:
+            with open(KNOWN, encoding='utf-8') as fh:
+                self.k = json.load(fh)
+        except Exception:
+            self.k = {'since': int(time.time()), 'c': {}}
+            for part in HE.d.values():                       # what is already known counts as known, not new
+                for c, v in part.items():
+                    self.k['c'][c] = min(x[0] for x in v) if v else int(time.time())
+            for t, b in S.b.items():
+                for c in b.get('c', {}):
+                    self.k['c'][c] = min(self.k['c'].get(c, t), t)
+            self.dirty = True
+            log('known callsigns started with', len(self.k['c']))
+        try:
+            with open(NEWCALLS, encoding='utf-8') as fh:
+                self.new = json.load(fh).get('new', [])
+        except Exception:
+            self.new = []
+
+    def add(self, ts, call, tg, dmrid, src):
+        call = str(call).upper()
+        if call in self.k['c'] or not CALL_RE.match(call):
+            return
+        self.k['c'][call] = int(ts)
+        self.dirty = True
+        if ts - self.k['since'] < LEARN:
+            return
+        self.new.insert(0, [int(ts), call, str(tg), dmrid, src])
+        self.pending.append(call)
+
+    def save(self, now):
+        if NEWCALLS_TG and self.pending and now - self.sent >= 3600:
+            self.sent, calls, self.pending = now, self.pending[:25], []
+            telegram('\U0001F44B <b>%s</b> · %s: %s' % (SERVER_NAME, NCTXT, ', '.join(
+                (c + (' ' + S.csn[c] if S.csn.get(c) else '')) for c in calls)))
+        if not self.dirty:
+            return
+        self.new = [x for x in self.new if x[0] >= now - 30 * 86400][:300]
+        save_json(KNOWN, self.k)
+        save_json(NEWCALLS, {'v': 1, 'updated': int(now), 'since': self.k['since'], 'learn': LEARN, 'known': len(self.k['c']),
+                             'new': self.new, 'csn': {x[1]: S.csn[x[1]] for x in self.new if S.csn.get(x[1])}})
+        self.dirty = False
+
+
+NC = NewCalls()
+
+WATCH = {w.strip().upper() for w in os.environ.get('OBP_WATCH', '').split(',') if w.strip()}   # callsigns or TG numbers
+WTXT2 = {'en': ('is on the air on', 'is active, now'), 'it': ('è in aria su', 'è attivo, ora')}.get(ALERT_LANG, ('is on the air on', 'is active, now'))
+WSEEN = {'last': {}, 'streams': {}}
+
+
+def watch(tg, call, now, sid=None):
+    """Telegram notice when a callsign or a talkgroup of OBP_WATCH comes on the air (at most every 30 min each)."""
+    if not WATCH:
+        return
+    if sid is not None:
+        if sid in WSEEN['streams']:
+            return
+        WSEEN['streams'][sid] = now
+        for k in [k for k, t in WSEEN['streams'].items() if now - t > 600]:
+            del WSEEN['streams'][k]
+    tg, call = str(tg), str(call).upper()
+    for key in (call, tg, 'TG' + tg):
+        if key in WATCH and now - WSEEN['last'].get(key, 0) > 1800:
+            WSEEN['last'][key] = WSEEN['last'][call] = WSEEN['last'][tg] = WSEEN['last']['TG' + tg] = now
+            name = S.tgn.get(tg, '')
+            if key == call:
+                text = '%s %s TG %s%s' % (call, WTXT2[0], tg, (' ' + name) if name else '')
+            else:
+                text = 'TG %s%s %s: %s' % (tg, (' ' + name) if name else '', WTXT2[1], call)
+            telegram('\U0001F514 <b>%s</b> · %s' % (SERVER_NAME, text.replace('<', '&lt;')))
+            return
+
+
+def local_calls(ct, now):
+    """Calls keyed on this server's own repeaters and hotspots (main dashboard view of the Monitor)."""
+    def walk(x, depth):
+        if depth > 5 or not isinstance(x, dict):
+            return
+        if x.get('TS') is True and x.get('TRX') == 'RX':
+            tg = re.sub(r'\D', '', str(x.get('TG') or ''))
+            if tg:
+                watch(tg, x.get('CALL') or '?', now, 'L%s' % x.get('STREAM'))
+            return
+        for v in x.values():
+            walk(v, depth + 1)
+    if WATCH:
+        walk({'M': ct.get('MASTERS') or {}, 'P': ct.get('PEERS') or {}}, 0)
+
+
 # ---------------- link quality: ping every OBP partner ----------------
 QUALITY = BASE + '/data/quality.json'
 QSTEP = 600                                  # one measurement every 10 minutes, 7 days kept
@@ -997,6 +1218,7 @@ def on_state(ob, now):
             if sid not in live:
                 try:
                     new_call(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now)
+                    watch(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now, sid)
                 except Exception as e:
                     log('alert error:', e)
             st = live.setdefault(sid, {'first': now, 'last': now, 'seen': {},
@@ -1038,6 +1260,9 @@ def finish(st):
     MO.add(st['first'], call, tg, longest)
     NY.add(st['first'], call, dmrid, tg)
     HE.add(st['first'], call, tg, src, [o for (o, d) in st.get('txok', ())], longest)
+    QS.add(st['first'], call, tg, dmrid, longest)
+    OR.add(st['first'], src, tg, dmrid)
+    NC.add(st['first'], call, tg, dmrid, src)
     for (o, d), (a, b, vis) in st['seen'].items():
         if d == 'TX' and (o, d) not in st.get('txok', ()):   # quenched by BCSQ: not real traffic, kept apart
             H.add(st['first'], o, 4, 1)
@@ -1124,7 +1349,9 @@ def run_ws():
                 t, msg = msg, b''
                 if t[:1] == b'i':
                     try:
-                        S.names(json.loads(t[1:]).get('lastheard'))
+                        j = json.loads(t[1:])
+                        S.names(j.get('lastheard'))
+                        local_calls(j.get('ctable') or {}, now)
                     except Exception:
                         pass
                 elif t[:1] == b'o':
@@ -1145,6 +1372,10 @@ def run_ws():
                 MO.save()
                 HE.save(now)
                 NY.save()
+                QS.tick(now)
+                QS.save(now)
+                OR.save(now)
+                NC.save(now)
                 CH.update(now)
                 insights(now)
                 smart(now)
@@ -1160,6 +1391,9 @@ def stop(*_):
         RH.save()
         MO.save()
         HE.save(time.time())
+        QS.save(time.time())
+        OR.save(time.time())
+        NC.save(time.time())
         log('history saved, exiting')
     finally:
         sys.exit(0)
