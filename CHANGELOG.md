@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 – 2026-12-26
+
+- ⏰ `OBP_WAKE=3`: Telegram notice when any talkgroup comes back on the air after at least 3 hours of silence (works for all talkgroups without flooding the chat)
+- Tip: put recorder settings in a systemd drop-in (`/etc/systemd/system/obp-recorder.service.d/`), updates never touch it
+
 ## 1.8.0 – 2026-12-26
 
 - 🔔 Notify me when…: on the map page every visitor can list callsigns and talkgroups and get a browser notification when they come on the air (OpenBridge and local repeaters/hotspots); `/obpmap/?watch=CALL`. Sysops can get the same on Telegram with `OBP_WATCH`

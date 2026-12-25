@@ -300,6 +300,7 @@ Its settings are in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_PING`: `0` switches off the ping of the OBP partners (Link quality);
 - `OBP_WATCH`: callsigns and talkgroups that get a Telegram notice when they come on the air (`HB9TVW,22266`; at most every 30 minutes each); empty = off;
 - `OBP_NEWCALLS`: `1` sends new callsigns to Telegram (at most one message per hour, after the first week);
+- `OBP_WAKE`: hours (e.g. `3`): Telegram notice when **any** talkgroup comes back after at least that much silence; `0` = off (default);
 - `OBPMAP_DIR`: the installation folder.
 
 After editing the file, run `systemctl daemon-reload && systemctl restart obp-recorder`.

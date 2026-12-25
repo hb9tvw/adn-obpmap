@@ -634,6 +634,27 @@ def watch(tg, call, now, sid=None):
             return
 
 
+WAKE = float(os.environ.get('OBP_WAKE', '0') or 0)   # hours: notice when ANY talkgroup comes back after this much silence; 0 = off
+WKTXT = {'en': 'wakes up after %s of silence: %s', 'it': 'si risveglia dopo %s di silenzio: %s'}.get(ALERT_LANG, 'wakes up after %s of silence: %s')
+WAKE_LAST = {}
+if WAKE:
+    for _t, _b in S.b.items():                       # last activity of every talkgroup, from the 5-minute stats (survives restarts)
+        for _g in _b.get('t', {}):
+            WAKE_LAST[_g] = max(WAKE_LAST.get(_g, 0), _t + SSTEP)
+
+
+def wake(tg, call, now):
+    tg = str(tg)
+    if not WAKE or not tg.isdigit():
+        return
+    last = WAKE_LAST.get(tg)
+    WAKE_LAST[tg] = now
+    if last and now - last >= WAKE * 3600:
+        name = S.tgn.get(tg, '')
+        text = 'TG %s%s ' % (tg, (' ' + name) if name else '') + WKTXT % (dur(now - last), str(call))
+        telegram('\u23F0 <b>%s</b> · %s' % (SERVER_NAME, text.replace('<', '&lt;')))
+
+
 def local_calls(ct, now):
     """Calls keyed on this server's own repeaters and hotspots (main dashboard view of the Monitor)."""
     def walk(x, depth):
@@ -643,10 +664,11 @@ def local_calls(ct, now):
             tg = re.sub(r'\D', '', str(x.get('TG') or ''))
             if tg:
                 watch(tg, x.get('CALL') or '?', now, 'L%s' % x.get('STREAM'))
+                wake(tg, x.get('CALL') or '?', now)
             return
         for v in x.values():
             walk(v, depth + 1)
-    if WATCH:
+    if WATCH or WAKE:
         walk({'M': ct.get('MASTERS') or {}, 'P': ct.get('PEERS') or {}}, 0)
 
 
@@ -1219,6 +1241,7 @@ def on_state(ob, now):
                 try:
                     new_call(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now)
                     watch(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now, sid)
+                    wake(s[2] if len(s) > 2 else '?', s[1] if len(s) > 1 else '?', now)
                 except Exception as e:
                     log('alert error:', e)
             st = live.setdefault(sid, {'first': now, 'last': now, 'seen': {},

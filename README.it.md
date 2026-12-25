@@ -299,6 +299,7 @@ Le impostazioni sono in `/etc/systemd/system/obp-recorder.service`:
 - `OBP_SMART_ALERTS`: `0` disattiva gli avvisi di silenzio, BCSQ e net;
 - `OBP_WATCH`: nominativi e talkgroup che ricevono un avviso Telegram quando vanno in aria (`HB9TVW,22266`; al massimo ogni 30 minuti ciascuno); vuoto = spento;
 - `OBP_NEWCALLS`: `1` manda i nuovi nominativi su Telegram (al massimo un messaggio all’ora, dopo la prima settimana);
+- `OBP_WAKE`: ore (per esempio `3`): avviso Telegram quando **un qualsiasi** talkgroup torna attivo dopo almeno tante ore di silenzio; `0` = spento (di serie);
 - `OBP_PING`: `0` disattiva il ping dei partner OBP (Qualità dei collegamenti);
 - `OBPMAP_DIR`: cartella di installazione.
 
